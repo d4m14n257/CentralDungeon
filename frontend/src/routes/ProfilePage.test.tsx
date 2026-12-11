@@ -108,7 +108,7 @@ describe('ProfilePage', () => {
     expect(screen.queryByRole('button', { name: 'Pedir el rol de master' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Pedir dirigir una sola mesa' })).not.toBeInTheDocument()
     // Not the pitch either: there is nothing to explain to somebody the offer does not apply to.
-    expect(screen.queryByText('¿Querés dirigir mesas?')).not.toBeInTheDocument()
+    expect(screen.queryByText('¿Quieres dirigir mesas?')).not.toBeInTheDocument()
   })
 
   /** One pending request at a time: what is shown instead is the fact, and the date it happened on. */

@@ -2,7 +2,7 @@
 adr: 6
 titulo: Roles y alcance
 estado: Vigente
-actualizada: 2026-11-24
+actualizada: 2026-12-10
 absorbe: [16, 37, 45, 67, 71, 72, 73, 89, 135, 140, 151, 152, 155, 159, 166, 169, 252, 284]
 ---
 
@@ -58,7 +58,7 @@ absorbe: [16, 37, 45, 67, 71, 72, 73, 89, 135, 140, 151, 152, 155, 159, 166, 169
 
 ## §6 La vista de gestión de una mesa tiene su propio endpoint y verifica pertenencia antes de leer
 
-**Decisión.** `/master/tables/:id` lee de `GET /api/v1/game-tables/{id}/managed`, que verifica la pertenencia (`canOversee`, §8) **antes** de mapear nada y, si no corresponde, responde sin cuerpo: `404` si el actor no puede ver la mesa y `403` si la ve y no la dirige (ADR-05 «Seguridad, sesión y login» §10 «Negar no confirma: lo que el actor no puede ver es `404`, y `403` es solo de lo que ve y no puede hacer»). `GET /api/v1/game-tables/{id}` sigue siendo el detalle público, el de `/player/tables/:id`, porque cualquier jugador necesita ver una mesa para decidir si postularse. **«Público» quiere decir «cualquier sesión»**, aquí y en el explorador (§5): sin token, los dos responden `401`, como todo endpoint de mesas (`arquitectura` §2.5); ninguno es anónimo. Nunca el mismo path con dos comportamientos según quién pregunta. El logo del header vuelve al home del **contexto activo** (`/master` en Master, `/player` en Jugador; ADR-20 «Navegación, contextos y ayuda» §3 «La home de cada contexto es la dirección de su prefijo»), con el mismo builder de rutas que usa el `ContextSwitcher`.
+**Decisión.** `/master/tables/:id` lee de `GET /api/v1/game-tables/{id}/managed`, que verifica la pertenencia (`canOversee`, §8) **antes** de mapear nada y, si no corresponde, responde con el `ProblemDetail` de ADR-04 «Backend y contrato de la API» §3: `404` si el actor no puede ver la mesa y `403` si la ve y no la dirige (ADR-05 «Seguridad, sesión y login» §10 «Negar no confirma: lo que el actor no puede ver es `404`, y `403` es solo de lo que ve y no puede hacer»). `GET /api/v1/game-tables/{id}` sigue siendo el detalle público, el de `/player/tables/:id`, porque cualquier jugador necesita ver una mesa para decidir si postularse. **«Público» quiere decir «cualquier sesión»**, aquí y en el explorador (§5): sin token, los dos responden `401`, como todo endpoint de mesas (`arquitectura` §2.5); ninguno es anónimo. Nunca el mismo path con dos comportamientos según quién pregunta. El logo del header vuelve al home del **contexto activo** (`/master` en Master, `/player` en Jugador; ADR-20 «Navegación, contextos y ayuda» §3 «La home de cada contexto es la dirección de su prefijo»), con el mismo builder de rutas que usa el `ContextSwitcher`.
 
 **Por qué.** Un chequeo en el cliente cambia qué se pinta, no qué se pide: el cuerpo de la mesa ajena viajaba igual y se veía en la pestaña Network. La regla dura 17 pide la verificación en el service antes de tocar nada, y eso es la lectura, no la pintura. La ruta de **gestión** no debe mostrar ni el encabezado sin pertenencia; mezclar el dato público con la pantalla del master en la misma URL confunde aunque no se filtre nada sensible. «Público» se fijó como «cualquier sesión», que es como responde el código, el 2026-11-10, al correr F4.2 «La matriz de roles»: la palabra no estaba definida, `arquitectura` §2.5 ya decía `401` sin token, y la disponibilidad de una mesa para el actor (`applied`, ADR-09 §7) se calcula para el actor del token, que sin sesión no existe.
 

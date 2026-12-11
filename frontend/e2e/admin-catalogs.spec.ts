@@ -138,14 +138,14 @@ test('connecting a floating proposal to a group accepts it into that group', asy
   await openGroup(page, 'tags', 'One-shot')
 
   const floating = graphNode(page, name)
-  await expect(floating).toContainText('Conectalo a un grupo')
+  await expect(floating).toContainText('Conéctalo a un grupo')
 
   await floating.locator('.react-flow__handle-right').dragTo(graphNode(page, 'One-shot').locator('.react-flow__handle-left'))
   await acceptReview(page)
 
   await expect(page.getByText(`«${name}» ahora es equivalente a «One-shot»`)).toBeVisible()
   await expect(graphNode(page, name)).toContainText('Aceptado')
-  await expect(graphNode(page, name)).not.toContainText('Conectalo a un grupo')
+  await expect(graphNode(page, name)).not.toContainText('Conéctalo a un grupo')
 
   await context.close()
 })

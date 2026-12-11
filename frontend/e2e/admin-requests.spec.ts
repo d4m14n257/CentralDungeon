@@ -21,8 +21,8 @@ import { acceptReview } from './helpers/review'
  *   side that can check it alone.
  * - **The two new notifications reach the requester and open something.** The guard in
  *   `notificationTarget` was rewritten for them, and nobody had ever rendered one from a real row.
- * - **Approving a `TableOpen` creates no table.** It is the rule here most easily implemented one
- *   step too far.
+ * - **Approving a `TableOpen` creates a draft for the requester, without the Master role.** The
+ *   table exists only as the approval's side effect, so nothing but a run like this one sees it born.
  *
  * Login through TestLoginController (the backend's `test` profile), like every other spec.
  */
@@ -104,39 +104,20 @@ async function ask(page: Page, buttonName: string, justification: string) {
 }
 
 /**
- * The ids of the `Unassigned` tables **carrying this run's marker**, asked of the API rather than
- * counted off a screen.
+ * The tables the actor runs, asked of the API rather than read off a screen: a requester who holds
+ * no Master role has no master home to look at, and the question is only "which tables does this
+ * person direct now".
  *
- * No screen answers "did a table appear anywhere", which is exactly the question here: approving a
- * `TableOpen` must create nothing, and a table born from an approval would land in `Unassigned`
- * (the status a table with no master yet gets) — which no public listing shows.
- *
- * **Scoped to the run.** The obvious assertion — total tables before
- * equals total tables after — is not assertable with parallel workers: the suite runs six at a time
- * and any other spec creating a table between the two reads fails this one for something it did not
- * do. Narrowing to `Unassigned` and comparing ids would still leave a single spec able to
- * interfere; the admin listing accepts `?q=`, so the question can be asked the way it was always
- * meant to be — *did a table belonging to **this run** appear* — and no other worker can
- * answer it.
- *
- * It is also the round trip of the search commands: the query is written here, travels as
- * `?q=`, and is read by `SearchQueryParser` and `GameTableSearchSpecification` on the other side. A
- * `/table_status` that did not survive that trip would answer nothing and look like a pass, which is
- * why the caller asserts the set is empty *before* the approval as well as after.
- *
- * The token is minted by signing the admin in again with the flags they already hold — test-login
- * sets the roles exactly, so for an account that is already an admin the call is a no-op that returns
- * a usable token. The application's own token lives in its memory and is not reachable from here.
+ * Signing the requester in again with no flags is harmless here, unlike after a `MasterGrant`:
+ * approving a `TableOpen` grants no role, so there is nothing for test-login to take back.
  */
-async function unassignedTableIds(actor: Actor): Promise<Set<string>> {
-  const accessToken = await testLogin(actor.context.request, actor.discordId, { asAdmin: true })
-  const query = encodeURIComponent(`/table_status Unassigned /and /table_name ${runId}`)
-  const tables = await actor.context.request.get(`${BACKEND_URL}/api/v1/game-tables/admin?q=${query}&size=100`, {
+async function managedTables(actor: Actor): Promise<{ id: string; name: string; status: string }[]> {
+  const accessToken = await testLogin(actor.context.request, actor.discordId)
+  const tables = await actor.context.request.get(`${BACKEND_URL}/api/v1/game-tables/managed?size=100`, {
     headers: { Authorization: `Bearer ${accessToken}` },
   })
   expect(tables.ok()).toBeTruthy()
-  const page = (await tables.json()) as { content: { id: string }[] }
-  return new Set(page.content.map((table) => table.id))
+  return ((await tables.json()) as { content: { id: string; name: string; status: string }[] }).content
 }
 
 /**
@@ -159,7 +140,7 @@ test('a player asks for the master role, an admin approves it from /admin/reques
     // ---- 1. The request is raised from the screen that provokes it, not from a "make a request"
     // screen. For the master role that screen is the reader's own profile.
     await player.page.goto('/profile')
-    await expect(player.page.getByText('¿Querés dirigir mesas?')).toBeVisible()
+    await expect(player.page.getByText('¿Quieres dirigir mesas?')).toBeVisible()
     await ask(player.page, 'Pedir el rol de master', justification)
 
     // ---- 2. **The button is gone and the pending request is shown instead** (an action the reader cannot take is not drawn).
@@ -315,35 +296,35 @@ test('a rejected request notifies the person who asked, and the notice opens', a
 })
 
 /**
- * **Approving a `TableOpen` creates no table**, which is the rule here most easily
- * implemented one step too far.
- *
- * It is not a refused option but an impossible one: the request carries no name, no system, no seats
- * and no agenda. An admin creates the table `Unassigned` and assigns a master, which is the
- * same circuit from its other end - and the screen says so instead of doing it.
+ * **Approving a `TableOpen` creates a draft named as the request asked**, run by the requester as
+ * its Primary master and without the Master role: they direct that one table through their row in
+ * `masters`, complete it and send it to review like any other draft.
  */
-test('approving a request for a new table records the request and creates no table', async ({ browser }) => {
+test('approving a request to run one table creates a draft for the requester', async ({ browser }) => {
   const adminId = `e2e-f32t-admin-${runId}`
   const playerId = `e2e-f32t-player-${runId}`
+  const tableName = `La cripta E2E ${runId}`
   const justification = `No hay mesas de terror los jueves (E2E ${runId})`
 
   const admin = await newActor(browser, adminId, { asAdmin: true })
   const player = await newActor(browser, playerId)
 
   try {
-    // The explorer, which is where somebody looks for a table and does not find one - **and the
-    // button is only offered from its two empty states**, because a request for a new table is what
-    // there is to do when the search came back with nothing. So the search has to come back with
+    // The explorer offers the request from its empty states, so the search has to come back with
     // nothing, which is what the run marker in the `?q=` is for.
     await player.page.goto(`/player?q=${encodeURIComponent(`nada-coincide-${runId}`)}`)
-    await expect(player.page.getByRole('button', { name: 'Pedir que se abra una mesa' })).toBeVisible()
-    await ask(player.page, 'Pedir que se abra una mesa', justification)
-    await expect(player.page.getByText('Ya pediste que se abra una mesa y todavía no te respondieron.')).toBeVisible()
+    await player.page.getByRole('button', { name: 'Pedir dirigir una sola mesa' }).click()
+    const askDialog = player.page.getByRole('dialog')
+    await expect(askDialog).toBeVisible()
+    await askDialog.getByLabel('Nombre de la mesa').fill(tableName)
+    await askDialog.getByLabel('Motivo').fill(justification)
+    await askDialog.getByRole('button', { name: 'Enviar el pedido' }).click()
+    await acceptReview(player.page)
+    await expect(askDialog).toBeHidden()
+    await expect(player.page.getByText('Ya pediste dirigir una mesa y todavía no te respondieron.')).toBeVisible()
 
-    // Which of this run's tables are waiting for a master before the approval - none, unless
-    // something is very wrong - so the assertion afterwards is about the approval and nothing else.
-    const unassignedBefore = await unassignedTableIds(admin)
-    expect([...unassignedBefore]).toEqual([])
+    // Nothing exists before the approval, so what appears afterwards is the approval's doing.
+    expect(await managedTables(player)).toEqual([])
 
     await admin.page.goto(`/admin/requests?q=${encodeURIComponent(`/status Pending /and /requested_by ${playerId}`)}`)
     const row = requestRow(admin.page, playerId)
@@ -351,18 +332,18 @@ test('approving a request for a new table records the request and creates no tab
 
     await row.getByRole('button', { name: 'Aprobar' }).click()
     const approveDialog = admin.page.getByRole('dialog')
-    // The screen says the table is not created automatically, before the press and not after it.
-    await expect(approveDialog).toContainText('La mesa no se crea sola')
-    await approveDialog.getByLabel('Tu respuesta').fill(`Buscamos master (E2E ${runId})`)
+    // The screen says what approving does before the press, not after it.
+    await expect(approveDialog).toContainText('se crea un borrador con el nombre propuesto')
+    await approveDialog.getByLabel('Tu respuesta').fill(`Adelante (E2E ${runId})`)
     await approveDialog.getByRole('button', { name: 'Aprobar' }).click()
     await acceptReview(admin.page)
     await expect(approveDialog).toBeHidden()
     await expect(requestRow(admin.page, playerId)).toHaveCount(0, { timeout: 15_000 })
 
-    const appeared = [...(await unassignedTableIds(admin))].filter((id) => !unassignedBefore.has(id))
-    expect(appeared).toEqual([])
+    const tables = await managedTables(player)
+    expect(tables).toHaveLength(1)
+    expect(tables[0]).toMatchObject({ name: tableName, status: 'Draft' })
 
-    // The request is resolved, which is the whole of what approving it did.
     await admin.page.goto(`/admin/requests?q=${encodeURIComponent(`/requested_by ${playerId}`)}`)
     await expect(requestRow(admin.page, playerId)).toContainText('Aprobado')
   } finally {

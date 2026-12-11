@@ -2,7 +2,7 @@
 adr: 20
 titulo: Navegación, contextos y ayuda
 estado: Vigente
-actualizada: 2026-11-22
+actualizada: 2026-12-10
 absorbe: [103, 136, 167, 168, 170, 217, 219, 220, 222, 231, 269, 270]
 ---
 
@@ -54,7 +54,7 @@ absorbe: [103, 136, 167, 168, 170, 217, 219, 220, 222, 231, 269, 270]
 
 **Decisión.** Cada bloque de una tarea lleva sus **pasos numerados** —cómo se crea una mesa, cómo se acepta un candidato, cómo se asignan masters, cómo se usa el buscador— además de lo que hay que saber. Cada sección tiene un **id estable que es contrato**: cambiarlo rompe los enlaces que lo nombran. Las secciones se reparten por audiencia —lo de todos (`basics`: buscar, contextos, estados de mesa, cuenta, notificaciones) y lo de cada rol (`players`, `masters`, `admins`, con Owner adentro)—. Todo su texto sale de los JSON de idioma y no hace ninguna query salvo los límites de la plataforma (ADR-17 §4). **Toda fase que agrega funcionalidad agrega o actualiza su sección de ayuda**, y eso es parte de la definición de terminado (`plan-desarrollo.md` §6, punto 8).
 
-**Por qué.** El buscador (ADR-22 §1) y los conceptos de la comunidad —cuatro roles acumulables, una mesa con nueve estados, master frente a co-master— no se adivinan, y sin un lugar donde leerlos cada pantalla repetiría media explicación. Una ayuda que solo define contesta «qué es» cuando la pregunta real es «cómo se hace»: el paso numerado es lo que se sigue con la pantalla detrás. El id enlazado contesta la pregunta que se acaba de hacer en vez de obligar a buscar. Y la ayuda que se escribe «después» no se escribe: es parte de la funcionalidad.
+**Por qué.** El buscador (ADR-22 §1) y los conceptos de la comunidad —cuatro roles acumulables, una mesa con once estados, master frente a co-master— no se adivinan, y sin un lugar donde leerlos cada pantalla repetiría media explicación. Una ayuda que solo define contesta «qué es» cuando la pregunta real es «cómo se hace»: el paso numerado es lo que se sigue con la pantalla detrás. El id enlazado contesta la pregunta que se acaba de hacer en vez de obligar a buscar. Y la ayuda que se escribe «después» no se escribe: es parte de la funcionalidad.
 
 *Antes: #168, #170.*
 

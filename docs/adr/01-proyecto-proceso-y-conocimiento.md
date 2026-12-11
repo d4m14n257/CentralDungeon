@@ -2,7 +2,7 @@
 adr: 1
 titulo: Proyecto, proceso y conocimiento
 estado: Vigente
-actualizada: 2026-10-24
+actualizada: 2026-12-10
 absorbe: [1, 6, 18, 102, 162, 177, 181, 250, 266, 267, 274, 289, 290, 291, 292]
 ---
 
@@ -68,7 +68,7 @@ absorbe: [1, 6, 18, 102, 162, 177, 181, 250, 266, 267, 274, 289, 290, 291, 292]
 
 ## §8 Las decisiones viven en ADRs temáticas, numeradas ADR-01 a ADR-NN
 
-**Decisión.** `docs/adr/` tiene una ADR por tema, `NN-slug.md`, con frontmatter (`adr`, `titulo`, `estado`, `actualizada`, `absorbe`) y secciones `§k`, cada una con la decisión vigente y su motivo. **Se cita `ADR-NN §k`** desde el código, las skills, las rules y los docs. Una sección dice lo que rige hoy: cuando una decisión cambia, se reescribe la sección —o se agrega una `§k` nueva al final del tema, o una ADR nueva si el tema no existe— y la historia queda en git. Las 292 decisiones sueltas que existían (`#1`–`#292`) se fundieron en estos temas; cada sección cierra con su línea *Antes* con los números viejos que absorbió, y `docs/adr/README.md` trae la **tabla de equivalencias** `#n → ADR-NN §k`, que es lo que resuelve las citas viejas que no se pueden reescribir: las de las migraciones Flyway aplicadas (regla dura 9) y las de los mensajes de commit. Lo que no es decisión —contexto, lo abierto, el índice M1–M32— va en el README. El formato lo aplica el agente `escriba-adr`; `ecc:architecture-decision-records` no se usa porque trae su propia plantilla en inglés.
+**Decisión.** `docs/adr/` tiene una ADR por tema, `NN-slug.md`, con frontmatter (`adr`, `titulo`, `estado`, `actualizada`, `absorbe`) y secciones `§k`, cada una con la decisión vigente y su motivo. **Se cita `ADR-NN §k`** desde las skills, las rules y los docs, nunca desde el código (§12). Una sección dice lo que rige hoy: cuando una decisión cambia, se reescribe la sección —o se agrega una `§k` nueva al final del tema, o una ADR nueva si el tema no existe— y la historia queda en git. Las 292 decisiones sueltas que existían (`#1`–`#292`) se fundieron en estos temas; cada sección cierra con su línea *Antes* con los números viejos que absorbió, y `docs/adr/README.md` trae la **tabla de equivalencias** `#n → ADR-NN §k`, que es lo que resuelve las citas viejas que no se pueden reescribir: las de las migraciones Flyway aplicadas (regla dura 9) y las de los mensajes de commit. Lo que no es decisión —contexto, lo abierto, el índice M1–M32— va en el README. El formato lo aplica el agente `escriba-adr`; `ecc:architecture-decision-records` no se usa porque trae su propia plantilla en inglés.
 
 **Por qué.** La tabla única de `docs/decisiones.md` dejó de ser consultable, y un archivo por decisión —292 archivos, muchos que corregían o anulaban a otros— obligaba a recorrer cadenas de correcciones para saber qué regía. Por tema, un asunto se lee entero y en su estado vigente. Se renumeró en vez de conservar `#n` porque una numeración de 292 entradas sin orden temático no le dice nada a quien la lee; el costo fueron unas 5.300 citas reescritas, y la tabla de equivalencias cubre las que no se pueden tocar.
 
