@@ -97,7 +97,7 @@ El diagrama entidad-relación general es §4.3, y los de cada subsistema en `doc
 | Enums | Columna `VARCHAR(32)` + `enum` de Java con `@Enumerated(EnumType.STRING)`. Nunca el tipo `ENUM` de MySQL | ADR-03 §5 |
 | Borrado | **Soft delete**: columna `status` con el valor `Deleted` **y** `deleted_at DATETIME NULL` con la fecha. Toda lectura filtra por estado | ADR-03 §7 |
 | Cascadas | Se resuelven en el **service layer**, nunca con `ON DELETE CASCADE`. Un borrado arrastra a sus dependientes con la **misma** marca de tiempo, en una transacción | ADR-03 §7 |
-| Fechas y horas | **Todo en UTC.** No existe ninguna columna `timezone`: la conversión a hora local la hace el frontend | ADR-03 §6 |
+| Fechas y horas | **Todo en UTC.** Ninguna tabla guarda una zona horaria salvo `users.time_zone`, la preferencia privada de cada persona (un id IANA, nulo si aún no eligió): la conversión a hora local la hace el frontend con esa zona o, sin ella, con la del navegador | ADR-03 §6 |
 | Timestamps | `created_at DATETIME NOT NULL`, `updated_at DATETIME NULL`, `deleted_at DATETIME NULL` donde aplique | ADR-03 §7 |
 | Texto enriquecido | `LONGTEXT` en la tabla que lo necesita. **Nunca** una fila de `files`. Se sanitiza al guardar y al servir | ADR-03 §8 |
 | Charset | `utf8mb4` / `utf8mb4_unicode_ci` | — |

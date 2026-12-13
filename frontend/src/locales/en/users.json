@@ -41,7 +41,10 @@
     "nameLabel": "Display name",
     "namePlaceholder": "What they call you at the table",
     "countryLabel": "Country",
-    "countryPlaceholder": "Select your country"
+    "countryPlaceholder": "Select your country",
+    "timeZoneLabel": "Time zone",
+    "timeZonePlaceholder": "Select your time zone",
+    "timeZoneHint": "Every hour is shown to you in this zone, and the schedules you build are read in it."
   },
   "finishedTables": {
     "title": "Finished tables",

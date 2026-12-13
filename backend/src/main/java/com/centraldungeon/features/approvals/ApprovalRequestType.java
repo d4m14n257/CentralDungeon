@@ -8,7 +8,7 @@ import java.util.Optional;
 /**
  * What somebody is asking for. One mechanism, several requests.
  *
- * <p><b>Five now, and the last two arrived with their producer.</b> The first three were declared
+ * <p><b>Seven now, and each of the last four arrived with its producer.</b> The first three were declared
  * on their own because {@code TablePause} and {@code PlayerBan} had nobody to emit them: declaring
  * them early would have created two enum values nothing emits, the same orphan that
  * {@code PauseRequested} used to be. Both constants landed here together with the flows that
@@ -75,7 +75,26 @@ public enum ApprovalRequestType {
      * <p>It points at the {@code table_registration} being vetoed. Approving applies the veto through
      * {@code RegistrationService}, the one place that writes {@code Blocked}.
      */
-    PlayerBan(ApprovalEntityResolver.TABLE_REGISTRATION);
+    PlayerBan(ApprovalEntityResolver.TABLE_REGISTRATION),
+
+    /**
+     * "Close my table, it ran its course." The Primary master asks, an admin answers.
+     *
+     * <p>Points at the {@code game_table}, like {@link #TablePause}. Submitting it moves an
+     * {@code InProgress} table to {@code FinishRequested} in the same transaction. Approving moves it
+     * to {@code Finished}; rejecting sends it back to {@code InProgress}.
+     */
+    TableFinish(ApprovalEntityResolver.GAME_TABLE),
+
+    /**
+     * "Cancel my table." The Primary master asks, an admin answers, for a table that is already public
+     * ({@code Opened}, {@code InProgress} or {@code Pause}).
+     *
+     * <p>Submitting it moves the table to {@code CancelRequested}. Approving moves it to
+     * {@code Canceled}; rejecting sends it back to the status it came from, which is read from the
+     * table's status history because it can be any of the three.
+     */
+    TableCancel(ApprovalEntityResolver.GAME_TABLE);
 
     /** What kind of thing this request is about, as {@code approval_requests.entity_type} spells it. */
     private final String entityType;
@@ -126,7 +145,7 @@ public enum ApprovalRequestType {
      * nobody rather than a 400.
      *
      * @param wireName a type name, in any case
-     * @return the matching constant, or empty when it is not one of the five
+     * @return the matching constant, or empty when it is not one of the seven
      */
     public static Optional<ApprovalRequestType> fromWireName(String wireName) {
         String normalized = wireName.toLowerCase(Locale.ROOT);

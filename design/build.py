@@ -71,7 +71,7 @@ ACCENTS = {
 # 9 table states + 5 registration states collapse into 9 unique semantic tokens.
 STATES = [
     ("draft",    "Unassigned / Deleted",  "gris"),
-    ("pending",  "Preparation / PauseRequested / Candidate", "ambar"),
+    ("pending",  "Preparation / PauseRequested / FinishRequested / CancelRequested / Candidate", "ambar"),
     ("warning",  "ChangesRequested",      "naranja"),
     ("open",     "Opened / Player",       "verde"),
     ("active",   "InProgress",            "azul"),

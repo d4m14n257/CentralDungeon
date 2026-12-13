@@ -216,4 +216,21 @@ public interface ApprovalRequestRepository
             @Param("status") ApprovalStatus status,
             @Param("cutoff") LocalDateTime cutoff,
             Pageable pageable);
+
+    /**
+     * The ids of the open requests of these types about one entity, read without loading them.
+     *
+     * <p>Ids and not rows, on purpose: {@link #lockById} has to be the first read of a request in
+     * the transaction, or the persistence context hands it a stale instance.
+     *
+     * @param entityId     what the requests are about - a table
+     * @param requestTypes the kinds of request to look for
+     * @param status       the status to look for - always {@link ApprovalStatus#Pending}
+     * @return the matching ids; empty when nothing is waiting
+     */
+    @Query("select ar.id from ApprovalRequest ar where ar.entityId = :entityId and ar.status = :status and ar.requestType in :requestTypes")
+    List<String> findIdsByEntityAndTypes(
+            @Param("entityId") String entityId,
+            @Param("requestTypes") Collection<ApprovalRequestType> requestTypes,
+            @Param("status") ApprovalStatus status);
 }

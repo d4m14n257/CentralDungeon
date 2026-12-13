@@ -7,9 +7,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form } from '@/components/ui/form'
 import { completeOnboardingSchema, ProfileFields, useCompleteOnboarding, type CompleteOnboardingForm } from '@/features/users'
 import { useConfirm } from '@/hooks/useConfirm'
+import { browserTimeZone } from '@/lib/date'
 
 /**
- * The first step of a new account: display name and country, asked once.
+ * The first step of a new account: display name, country and time zone, asked once.
  *
  * It blocks, whatever the entry point: the session guard in `RootLayout` sends every account that
  * has not completed it here, and takes out of here every account that has. This screen only asks.
@@ -20,7 +21,7 @@ export function OnboardingPage() {
   const completeOnboarding = useCompleteOnboarding()
   const form = useForm<CompleteOnboardingForm>({
     resolver: zodResolver(completeOnboardingSchema),
-    defaultValues: { name: '', country: '' },
+    defaultValues: { name: '', country: '', timeZone: browserTimeZone() },
   })
 
   async function onSubmit(values: CompleteOnboardingForm) {

@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
 import { addScheduleSlot, chooseRequiredCatalogs, submitForReview } from './helpers/tableWizard'
-import { approveTableFromQueue } from './helpers/queue'
+import { approveTableFromQueue, approveTableRequestFromQueue } from './helpers/queue'
 import { acceptReview } from './helpers/review'
 
 /**
@@ -170,7 +170,9 @@ test('a master deletes a draft that never went public, and cannot delete it once
     await master.page.goto(`/master/tables/${tableId}`)
     await expect(master.page.getByText('Abierta', { exact: true })).toBeVisible()
     await expect(master.page.getByRole('button', { name: 'Eliminar mesa' })).toBeHidden()
-    await expect(master.page.getByRole('button', { name: 'Cancelar mesa' })).toBeVisible()
+    // A public table is not cancelled outright: the Primary asks and an admin decides.
+    await expect(master.page.getByRole('button', { name: 'Cancelar mesa', exact: true })).toBeHidden()
+    await expect(master.page.getByRole('button', { name: 'Pedir cancelar mesa' })).toBeVisible()
   } finally {
     await master.context.close()
   }
@@ -209,8 +211,25 @@ test('a master creates a table, an admin approves it, and the master runs it end
     await master.page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click()
     await expect(master.page.getByText('En curso', { exact: true })).toBeVisible()
 
-    await master.page.getByRole('button', { name: 'Finalizar mesa' }).click()
-    await master.page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click()
+    // Finishing is asked for, with a reason, and an admin answers from the tray.
+    await expect(master.page.getByRole('button', { name: 'Finalizar mesa', exact: true })).toBeHidden()
+    await master.page.getByRole('button', { name: 'Pedir finalizar mesa' }).click()
+    const finishDialog = master.page.getByRole('dialog')
+    await finishDialog.getByRole('textbox').fill('Se jugó la última sesión')
+    await finishDialog.getByRole('button', { name: 'Pedir finalizar mesa' }).click()
+    await acceptReview(master.page)
+    await expect(finishDialog).toBeHidden()
+    await expect(master.page.getByText('Finalización solicitada', { exact: true })).toBeVisible()
+    await expect(master.page.getByText(/todavía no te respondieron/)).toBeVisible()
+
+    const finishAdmin = await newAuthenticatedPage(browser, adminDiscordId, false, true)
+    try {
+      await approveTableRequestFromQueue(finishAdmin.page, 'Finalización de mesa', masterDiscordId, 'Aprobada: buen cierre')
+    } finally {
+      await finishAdmin.context.close()
+    }
+
+    await master.page.goto(`/master/tables/${tableId}`)
     await expect(master.page.getByText('Finalizada', { exact: true })).toBeVisible()
   } finally {
     await master.context.close()

@@ -12,7 +12,8 @@ import { SectionHeader } from '@/components/SectionHeader'
 import { FileList, FilePicker, useCommitStagedFiles } from '@/features/files'
 import { SessionList, TableStatusBadge, useGameTable, useMySessions, type MySessions } from '@/features/tables'
 import { TableTasksSection } from '@/features/tasks'
-import { browserTimeZone, formatSlot, utcSlotToLocal } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatSlot, utcSlotToLocal } from '@/lib/date'
 import { cn } from '@/lib/utils'
 import { ApiError } from '@/types/api'
 
@@ -83,6 +84,8 @@ export function MyTableDetailPage() {
   const mine = useMySessions(tableId)
   const isPending = tablePending || mine.isPending
 
+  const timeZone = useTimeZone()
+
   if (isPending) {
     return (
       <div className="space-y-4">
@@ -100,7 +103,6 @@ export function MyTableDetailPage() {
     return <QueryErrorState error={mine.error} />
   }
 
-  const timeZone = browserTimeZone()
   // The length rides along: it belongs to the slot now, and utcSlotToLocal only moves the day and the hour.
   const localSchedule = table.schedule.map((slot) => ({ ...utcSlotToLocal(slot, timeZone), duration: slot.duration }))
 

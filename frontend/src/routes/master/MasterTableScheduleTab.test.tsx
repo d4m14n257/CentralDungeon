@@ -32,7 +32,7 @@ function renderTab() {
 }
 
 describe('MasterTableScheduleTab', () => {
-  // The test zone is Buenos Aires (UTC-3), so a slot stored at 17:00 UTC reads 14:00 here.
+  // The test zone is Buenos Aires (UTC-3), so a slot stored at 17:00 UTC reads 2:00 PM here.
   it('closes each slot with its own end time, one duration per slot', () => {
     schedule = [
       { weekday: 'Tuesday', hourtime: '17:00:00', duration: '03:00:00' },
@@ -40,8 +40,8 @@ describe('MasterTableScheduleTab', () => {
     ]
     renderTab()
 
-    expect(screen.getByText('Martes 14:00–17:00')).toBeInTheDocument()
-    expect(screen.getByText('Sábado 14:00–20:00')).toBeInTheDocument()
+    expect(screen.getByText('Martes 2:00 p. m.–5:00 p. m.')).toBeInTheDocument()
+    expect(screen.getByText('Sábado 2:00 p. m.–8:00 p. m.')).toBeInTheDocument()
   })
 
   it('does not show a table-wide duration that no longer exists', () => {
@@ -55,6 +55,6 @@ describe('MasterTableScheduleTab', () => {
     schedule = [{ weekday: 'Tuesday', hourtime: '17:00:00', duration: null }]
     renderTab()
 
-    expect(screen.getByText('Martes 14:00')).toBeInTheDocument()
+    expect(screen.getByText('Martes 2:00 p. m.')).toBeInTheDocument()
   })
 })

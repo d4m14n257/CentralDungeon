@@ -5,7 +5,8 @@ import { ErrorState } from '@/components/ErrorState'
 import { SubjectLine } from '@/components/SubjectLine'
 import { Skeleton } from '@/components/ui/skeleton'
 import { adminTableDetailPath, adminUserDetailPath } from '@/config/paths'
-import { browserTimeZone, formatDateTime } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime } from '@/lib/date'
 
 import { useAdminRequest } from '../api/useAdminRequest'
 import { RequestStatusBadge } from './RequestStatusBadge'
@@ -27,7 +28,7 @@ import { RequestTypeBadge } from './RequestTypeBadge'
  */
 export function RequestDetailPanel({ requestId }: { requestId: string }) {
   const { t, i18n } = useTranslation('admin')
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
   const { data, isPending, isLoadingError, refetch } = useAdminRequest(requestId)
 
   if (isPending) return <Skeleton className="h-40 w-full" />

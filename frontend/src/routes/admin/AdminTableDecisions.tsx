@@ -8,6 +8,7 @@ import {
   JustifiedTableActionDialog,
   useApproveTable,
   useCancelTable,
+  useFinishTable,
   useRequestChanges,
   type GameTableDetail,
   type GameTableStatus,
@@ -20,13 +21,22 @@ import { useDisclosure } from '@/hooks/useDisclosure'
  * admits but `Unassigned`, which nobody ever saw and is removed instead - the list's own
  * action for it.
  */
-const ADMIN_CANCELABLE: readonly GameTableStatus[] = ['Preparation', 'ChangesRequested', 'Opened', 'InProgress', 'PauseRequested', 'Pause']
+const ADMIN_CANCELABLE: readonly GameTableStatus[] = [
+  'Preparation',
+  'ChangesRequested',
+  'Opened',
+  'InProgress',
+  'PauseRequested',
+  'FinishRequested',
+  'CancelRequested',
+  'Pause',
+]
 
 /**
  * Whether {@link AdminTableDecisions} has anything to offer for a table in this status.
  *
  * @param status where the table stands
- * @returns true when there is a decision to take: reviewing it, or cancelling it
+ * @returns true when there is a decision to take: reviewing it, finishing it, or cancelling it
  */
 export function hasAdminDecisions(status: GameTableStatus): boolean {
   return status === 'Preparation' || ADMIN_CANCELABLE.includes(status)
@@ -45,8 +55,11 @@ export interface AdminTableDecisionsProps {
 
 /**
  * The decisions an admin takes about a table from its own status tab: **approve it** or **send
- * it back with the reason** while it waits for review, and **cancel it with the reason** when it has
- * no fix.
+ * it back with the reason** while it waits for review, **finish** it when it ran its course, and
+ * **cancel it with the reason** when it has no fix.
+ *
+ * **Finishing and cancelling are done outright here** while a master has to ask: the admin's act is
+ * the answer to that request, and the one an admin takes on their own initiative.
  *
  * **Reviewing from the table, not only from the tray.** Approving and requesting changes were moved
  * to `/admin/queue` so two screens would not offer the same decision under different rules. They do
@@ -68,10 +81,12 @@ export function AdminTableDecisions({ table, only }: AdminTableDecisionsProps) {
   const approve = useApproveTable()
   const requestChanges = useRequestChanges()
   const cancel = useCancelTable(table.id)
+  const finish = useFinishTable(table.id)
   const changesDialog = useDisclosure()
   const cancelDialog = useDisclosure()
 
   const inReview = only === 'safe' && table.status === 'Preparation'
+  const canFinish = only === 'safe' && table.status === 'InProgress'
   const canCancel = only === 'destructive' && ADMIN_CANCELABLE.includes(table.status)
   const changesError = queueErrorKey(requestChanges.error)
 
@@ -90,6 +105,16 @@ export function AdminTableDecisions({ table, only }: AdminTableDecisionsProps) {
     })
   }
 
+  async function handleFinish() {
+    const confirmed = await confirm({
+      title: t('tables.decisions.finishConfirmTitle', { name: table.name }),
+      description: t('tables.decisions.finishConfirmDescription'),
+      confirmLabel: t('tables.decisions.finish'),
+    })
+    if (!confirmed) return
+    finish.mutate(undefined, { onSuccess: () => toast.success(t('tables.decisions.finishSuccess')) })
+  }
+
   // A fragment and not a wrapper: the buttons join the status notice's own row, next to the other
   // actions on the table.
   return (
@@ -103,6 +128,11 @@ export function AdminTableDecisions({ table, only }: AdminTableDecisionsProps) {
             {t('tables.decisions.requestChanges')}
           </Button>
         </>
+      )}
+      {canFinish && (
+        <Button type="button" size="sm" onClick={() => void handleFinish()} disabled={finish.isPending}>
+          {t('tables.decisions.finish')}
+        </Button>
       )}
       {canCancel && (
         <Button type="button" size="sm" variant="destructive" onClick={() => cancelDialog.open()}>

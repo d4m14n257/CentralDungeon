@@ -8,15 +8,15 @@ import type { TableScheduleEntry } from '../types'
 
 const BUENOS_AIRES = 'America/Argentina/Buenos_Aires'
 
-/** Wednesday 01:00 UTC is Tuesday 22:00 in Buenos Aires — the case where the day itself moves. */
+/** Wednesday 01:00 UTC is Tuesday 10:00 PM in Buenos Aires — the case where the day itself moves. */
 const CROSSES_MIDNIGHT: TableScheduleEntry = { weekday: 'Wednesday', hourtime: '01:00:00', duration: '03:00' }
 
 describe('ScheduleEditor', () => {
   it('shows the slot in the reader zone, and says what is stored underneath', () => {
     render(<ScheduleEditor value={[CROSSES_MIDNIGHT]} onChange={vi.fn()} timeZone={BUENOS_AIRES} />)
 
-    expect(screen.getByText('Martes 22:00–01:00')).toBeInTheDocument()
-    expect(screen.getByText('En UTC: Miércoles 01:00')).toBeInTheDocument()
+    expect(screen.getByText('Martes 10:00 p. m.–1:00 a. m.')).toBeInTheDocument()
+    expect(screen.getByText('En UTC: Miércoles 1:00 a. m.')).toBeInTheDocument()
   })
 
   it('adds nothing on its own: slots come from the grid now', () => {
@@ -32,7 +32,7 @@ describe('ScheduleEditor', () => {
     const saturday: TableScheduleEntry = { weekday: 'Saturday', hourtime: '18:00:00', duration: '03:00' }
     render(<ScheduleEditor value={[CROSSES_MIDNIGHT, saturday]} onChange={onChange} timeZone={BUENOS_AIRES} />)
 
-    fireEvent.change(screen.getByLabelText('Duración de Sábado 15:00'), { target: { value: '06:00' } })
+    fireEvent.change(screen.getByLabelText('Duración de Sábado 3:00 p. m.'), { target: { value: '06:00' } })
 
     expect(onChange).toHaveBeenCalledWith([CROSSES_MIDNIGHT, { ...saturday, duration: '06:00' }])
   })
@@ -42,7 +42,7 @@ describe('ScheduleEditor', () => {
     render(<ScheduleEditor value={[CROSSES_MIDNIGHT]} onChange={onChange} timeZone={BUENOS_AIRES} />)
 
     // 45 minutes and 2 h 45 are real sessions; a list of round numbers could not hold either.
-    fireEvent.change(screen.getByLabelText('Duración de Martes 22:00'), { target: { value: '00:45' } })
+    fireEvent.change(screen.getByLabelText('Duración de Martes 10:00 p. m.'), { target: { value: '00:45' } })
 
     expect(onChange).toHaveBeenCalledWith([{ ...CROSSES_MIDNIGHT, duration: '00:45' }])
   })
@@ -53,7 +53,7 @@ describe('ScheduleEditor', () => {
     const saturday: TableScheduleEntry = { weekday: 'Saturday', hourtime: '18:00:00', duration: '03:00' }
     render(<ScheduleEditor value={[CROSSES_MIDNIGHT, saturday]} onChange={onChange} timeZone={BUENOS_AIRES} />)
 
-    await user.click(screen.getByRole('button', { name: 'Quitar Martes 22:00' }))
+    await user.click(screen.getByRole('button', { name: 'Quitar Martes 10:00 p. m.' }))
 
     expect(onChange).toHaveBeenCalledWith([saturday])
   })

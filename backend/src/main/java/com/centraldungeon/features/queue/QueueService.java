@@ -1,6 +1,7 @@
 package com.centraldungeon.features.queue;
 
 import com.centraldungeon.features.queue.dto.QueueItemResponse;
+import com.centraldungeon.features.approvals.ApprovalEntityResolver;
 import com.centraldungeon.features.approvals.ApprovalRequest;
 import com.centraldungeon.features.approvals.ApprovalRequestRepository;
 import com.centraldungeon.features.approvals.ApprovalRequestType;
@@ -299,7 +300,7 @@ public class QueueService {
         RegistrationSubject subject = request.getRequestType() == ApprovalRequestType.PlayerBan
                 ? subjects.get(request.getEntityId())
                 : null;
-        String gameTableId = request.getRequestType() == ApprovalRequestType.TablePause
+        String gameTableId = ApprovalEntityResolver.GAME_TABLE.equals(request.getEntityType())
                 ? request.getEntityId()
                 : subject == null ? null : subject.gameTableId();
         return new QueueItemResponse(

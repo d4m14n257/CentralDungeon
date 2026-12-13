@@ -94,7 +94,7 @@ type _CheckCreatePayload = Expect<Equals<CreateGameTableForm, CreateGameTableInp
 ```ts
 export type GameTableStatus =
   | 'Draft' | 'Unassigned' | 'Preparation' | 'ChangesRequested' | 'Opened'
-  | 'InProgress' | 'PauseRequested' | 'Pause' | 'Finished' | 'Canceled';
+  | 'InProgress' | 'PauseRequested' | 'FinishRequested' | 'CancelRequested' | 'Pause' | 'Finished' | 'Canceled';
 ```
 
 Un `enum` de TS genera código en runtime, no es tree-shakeable y no coincide estructuralmente con el string que llega por la red. Con la unión, además, `Record<GameTableStatus, string>` obliga a cubrir todos los casos al mapear a labels o a variantes de badge.

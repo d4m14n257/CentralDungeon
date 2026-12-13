@@ -2,6 +2,7 @@ import { test, expect, type APIRequestContext, type Browser, type Page } from '@
 
 import { acceptReview } from './helpers/review'
 import { runnableTableBody } from './helpers/tableApi'
+import { clock12 } from './helpers/tableWizard'
 
 /**
  * The admin's side of one table, end to end against the real backend: the admin home, a table that
@@ -187,7 +188,7 @@ test("an admin opens another master's table from the listing and reads its eight
 
     // ---- Agenda: the weekly slot, read in UTC, and no way to edit it from here.
     await goToTab('Agenda', 'schedule')
-    await expect(page.getByText('Viernes 20:00–23:00')).toBeVisible()
+    await expect(page.getByText(`Viernes ${clock12('20:00')}–${clock12('23:00')}`)).toBeVisible()
     await expect(page.getByRole('link', { name: 'Editar la mesa', exact: true })).toHaveCount(0)
 
     // ---- Sessions: approval materialized the calendar; none of it can be played or cancelled.

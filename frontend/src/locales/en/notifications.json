@@ -31,6 +31,7 @@
     "TablePausedByAdmin": "Table paused by an admin",
     "TableResumedByAdmin": "Table resumed",
     "TableCanceledByAdmin": "Table cancelled by an admin",
+    "TableFinishedByAdmin": "Table finished by an admin",
     "TableDeletedByAdmin": "Table removed",
     "TablePaused": "Table paused",
     "TableResumed": "Table resumed",
@@ -101,6 +102,9 @@
     "TableCanceledByAdmin": {
       "title": "An admin cancelled your table {{tableName}}",
       "message": "The reason is in the table's history."
+    },
+    "TableFinishedByAdmin": {
+      "title": "An admin finished your table {{tableName}}"
     },
     "TableDeletedByAdmin": {
       "title": "An admin removed your table {{tableName}}"

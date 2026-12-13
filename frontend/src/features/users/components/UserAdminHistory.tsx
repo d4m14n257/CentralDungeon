@@ -5,7 +5,8 @@ import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
 import { ForbiddenState } from '@/components/ForbiddenState'
 import { Skeleton } from '@/components/ui/skeleton'
-import { browserTimeZone, formatDateTime } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime } from '@/lib/date'
 import { ApiError } from '@/types/api'
 
 import { useAdminUserHistory } from '../api/useAdminUserHistory'
@@ -30,7 +31,7 @@ import type { UserAdminChange } from '../types'
  */
 export function UserAdminHistory({ userId }: { userId: string }) {
   const { t, i18n } = useTranslation('admin')
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
   const history = useAdminUserHistory(userId)
 
   if (history.error instanceof ApiError && history.error.status === 403) {

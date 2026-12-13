@@ -1,10 +1,12 @@
 import { z } from 'zod'
 
+import { isTimeZone } from '@/lib/timeZones'
+
 import { PLATFORM_ROLES } from './roles'
-import type { ChangeUserRoleInput, ChangeUserStatusInput } from './types'
+import type { ChangeUserRoleInput, ChangeUserStatusInput, CompleteOnboardingInput } from './types'
 import type { Equals, Expect } from '@/types/utils'
 
-/** Validates the onboarding form: a display name and a country, both required. */
+/** Validates the onboarding form: a display name, a country and a time zone, all required. */
 export const completeOnboardingSchema = z.object({
   name: z.string().min(1).max(64),
   // min(1) first: an empty country reads as "required", not as a malformed code.
@@ -12,6 +14,7 @@ export const completeOnboardingSchema = z.object({
     .string()
     .min(1)
     .regex(/^[A-Z]{2}$/),
+  timeZone: z.string().min(1).refine(isTimeZone),
 })
 
 /**
@@ -53,5 +56,7 @@ export type ChangeUserStatusForm = z.infer<typeof changeUserStatusSchema>
  * a field or renames one, these stop compiling instead of failing at runtime.
  */
 export type RoleFormMatchesPayload = Expect<Equals<ChangeUserRoleForm, ChangeUserRoleInput>>
+/** As above, for the onboarding and profile-edit form. Never referenced at runtime. */
+export type OnboardingFormMatchesPayload = Expect<Equals<CompleteOnboardingForm, CompleteOnboardingInput>>
 /** As above, for the block and unblock forms. Never referenced at runtime. */
 export type StatusFormMatchesPayload = Expect<Equals<ChangeUserStatusForm, ChangeUserStatusInput>>

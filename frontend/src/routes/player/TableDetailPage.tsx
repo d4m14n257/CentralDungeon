@@ -18,7 +18,8 @@ import { SessionList, TableSectionsView, TableStatusBadge, acceptsApplications, 
 import { TableTasksSection } from '@/features/tasks'
 import { useMe } from '@/features/users'
 import type { GameTableDetail, MasterSummary } from '@/features/tables'
-import { browserTimeZone, formatDate, formatPlainDate, formatSlot, utcSlotToLocal } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDate, formatPlainDate, formatSlot, utcSlotToLocal } from '@/lib/date'
 import type { CatalogValue } from '@/types/catalog'
 
 /**
@@ -78,6 +79,7 @@ function primaryMasterOf(masters: MasterSummary[]) {
 export function TableDetailPage() {
   const commit = useCommitStagedFiles()
   const { t, i18n } = useTranslation('tables')
+  const timeZone = useTimeZone()
   // A second namespace rather than copying the file labels into `tables`: the words belong to the
   // files domain and are the same ones the master's tab shows.
   const { t: tFiles } = useTranslation('files')
@@ -113,7 +115,7 @@ export function TableDetailPage() {
   const hasScheduleConflict = table.scheduleConflict
   const state = applyState(t, table, me?.roles ?? [], hasActiveApplication, hasScheduleConflict)
   // The length rides along: it belongs to the slot now, and utcSlotToLocal only moves the day and the hour.
-  const localSchedule = table.schedule.map((slot) => ({ ...utcSlotToLocal(slot, browserTimeZone()), duration: slot.duration }))
+  const localSchedule = table.schedule.map((slot) => ({ ...utcSlotToLocal(slot, timeZone), duration: slot.duration }))
   const primaryMaster = primaryMasterOf(table.masters)
   const coMasters = table.masters.filter((master) => master.userId !== primaryMaster?.userId)
 
@@ -180,7 +182,7 @@ export function TableDetailPage() {
                     : ''),
               })}{' '}
               <span className="text-fg-subtle">
-                {t('detail.rejectedHereDate', { date: formatDate(table.myRejection.rejectedAt, i18n.language, browserTimeZone()) })}
+                {t('detail.rejectedHereDate', { date: formatDate(table.myRejection.rejectedAt, i18n.language, timeZone) })}
               </span>
             </>
           }
@@ -233,7 +235,7 @@ export function TableDetailPage() {
               ))}
             </ul>
             {/* The agenda is stored in UTC; this says which zone it is being shown in. */}
-            <p className="text-fg-subtle mt-1 text-xs">{t('detail.scheduleTimeZone', { timeZone: browserTimeZone() })}</p>
+            <p className="text-fg-subtle mt-1 text-xs">{t('detail.scheduleTimeZone', { timeZone: timeZone })}</p>
           </section>
         )}
 

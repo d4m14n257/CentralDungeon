@@ -20,7 +20,7 @@ interface SubmitRequestDialogProps {
   /**
    * What is being asked for. Fixed by the screen that raised the dialog, never chosen here.
    *
-   * **The submittable three and not all five**: `TablePause` and `PlayerBan` are raised from
+   * **The submittable three and not all seven**: the other four are raised from
    * their own entity's route, because `POST /requests` carries no `entityId` on purpose. Narrowing
    * it here means a screen that tried to raise one of those from this dialog would not compile.
    */

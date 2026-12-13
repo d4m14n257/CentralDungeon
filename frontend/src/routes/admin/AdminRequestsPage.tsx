@@ -32,7 +32,8 @@ import {
 import { HelpLink } from '@/features/help'
 import { useDisclosure } from '@/hooks/useDisclosure'
 import { useSearchQuery } from '@/hooks/useSearchQuery'
-import { browserTimeZone, formatDate } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDate } from '@/lib/date'
 import { ApiError } from '@/types/api'
 
 /**
@@ -79,7 +80,7 @@ export function AdminRequestsPage() {
 function AdminRequestsList() {
   const { t, i18n } = useTranslation('admin')
   const [searchParams, setSearchParams] = useSearchParams()
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
 
   const page = Number(searchParams.get('page') ?? '0')
   // Rows per page: in the URL like the page, so a link carries the view it was sent from.

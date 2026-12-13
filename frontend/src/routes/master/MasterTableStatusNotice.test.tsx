@@ -8,6 +8,9 @@ import type { GameTableStatus } from '@/features/tables'
 import { MasterTableStatusNotice } from './MasterTableStatusNotice'
 
 const requestPause = vi.fn()
+const requestFinish = vi.fn()
+const requestCancel = vi.fn()
+const cancelNow = vi.fn()
 const setSeeking = vi.fn()
 
 vi.mock('react-router', async () => {
@@ -30,14 +33,15 @@ vi.mock('@/features/tables', async () => {
     JustifiedTableActionDialog: actual.JustifiedTableActionDialog,
     // The real one: it is a pure mapping from an error to a key, and stubbing it would test the stub.
     pauseRequestErrorKey: actual.pauseRequestErrorKey,
-    useCancelTable: idle,
+    useCancelTable: () => ({ mutate: cancelNow, isPending: false }),
     useDeleteTable: idle,
-    useFinishTable: idle,
     useResubmitTable: idle,
     useStartTable: idle,
     useSubmitTableForReview: idle,
     useSetSeekingPlayers: () => ({ mutate: setSeeking, isPending: false }),
     useRequestTablePause: () => ({ mutate: requestPause, isPending: false }),
+    useRequestTableFinish: () => ({ mutate: requestFinish, isPending: false }),
+    useRequestTableCancel: () => ({ mutate: requestCancel, isPending: false }),
   }
 })
 
@@ -107,8 +111,8 @@ describe('MasterTableStatusNotice · requesting a pause', () => {
     renderNotice('InProgress', false)
 
     expect(screen.getByRole('button', { name: 'Pedir pausa' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Finalizar mesa' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Cancelar mesa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pedir finalizar mesa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pedir cancelar mesa' })).not.toBeInTheDocument()
   })
 
   /** A pause asks for a reason, and it is what the admin reads to decide. */
@@ -124,18 +128,12 @@ describe('MasterTableStatusNotice · requesting a pause', () => {
     await waitFor(() => expect(requestPause).toHaveBeenCalledWith({ justification: 'Me operan la semana que viene' }, expect.anything()))
   })
 
-  /**
-   * **A table waiting on an answer is still a table its master may end.**
-   *
-   * `PauseRequested` joined the cancelable statuses on both sides when the status got a producer:
-   * without it, a master who asked for a pause and then decided to close the table instead would
-   * find the button gone, with no way out except waiting for an admin to answer a request that no
-   * longer matters.
-   */
-  it('still offers cancelling while a pause is waiting on an answer', () => {
+  /** A pause already waits on an answer, and the table cannot be asked to close until it is given. */
+  it('offers no way to end the table while a pause is waiting on an answer', () => {
     renderNotice('PauseRequested')
 
-    expect(screen.getByRole('button', { name: 'Cancelar mesa' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pedir cancelar mesa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar mesa' })).not.toBeInTheDocument()
   })
 
   /**
@@ -146,9 +144,9 @@ describe('MasterTableStatusNotice · requesting a pause', () => {
     renderNotice('InProgress')
 
     expect(screen.getByText('Se está jugando')).toBeInTheDocument()
-    const cancel = screen.getByRole('button', { name: 'Cancelar mesa' })
+    const cancel = screen.getByRole('button', { name: 'Pedir cancelar mesa' })
     expect(cancel.parentElement).toHaveClass('ml-auto')
-    expect(screen.getByRole('button', { name: 'Finalizar mesa' }).parentElement).not.toHaveClass('ml-auto')
+    expect(screen.getByRole('button', { name: 'Pedir finalizar mesa' }).parentElement).not.toHaveClass('ml-auto')
   })
 
   /** A status with nothing to decide still has its notice, so the reader learns where to look. */
@@ -169,6 +167,71 @@ describe('MasterTableStatusNotice · requesting a pause', () => {
     await user.click(dialog.getByRole('button', { name: 'Pedir pausa' }))
 
     await waitFor(() => expect(requestPause).not.toHaveBeenCalled())
+  })
+})
+
+describe('MasterTableStatusNotice · finishing and cancelling go through an admin', () => {
+  /** The Primary no longer finishes a running table: it is asked for, with the reason an admin reads. */
+  it('turns finishing a running table into a request with a required reason', async () => {
+    const user = userEvent.setup()
+    renderNotice('InProgress')
+
+    expect(screen.queryByRole('button', { name: 'Finalizar mesa' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Pedir finalizar mesa' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.click(dialog.getByRole('button', { name: 'Pedir finalizar mesa' }))
+    expect(requestFinish).not.toHaveBeenCalled()
+
+    await user.type(dialog.getByRole('textbox'), 'Jugamos la última sesión')
+    await user.click(dialog.getByRole('button', { name: 'Pedir finalizar mesa' }))
+    await waitFor(() => expect(requestFinish).toHaveBeenCalledWith({ justification: 'Jugamos la última sesión' }, expect.anything()))
+  })
+
+  /** A public table is cancelled by asking: the direct button is gone from Opened, running and paused tables. */
+  it.each(['Opened', 'InProgress', 'Pause'] as const)('turns cancelling a %s table into a request', async (status) => {
+    const user = userEvent.setup()
+    renderNotice(status)
+
+    expect(screen.queryByRole('button', { name: 'Cancelar mesa' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Pedir cancelar mesa' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.type(dialog.getByRole('textbox'), 'No hay quórum')
+    await user.click(dialog.getByRole('button', { name: 'Pedir cancelar mesa' }))
+
+    await waitFor(() => expect(requestCancel).toHaveBeenCalledWith({ justification: 'No hay quórum' }, expect.anything()))
+    expect(cancelNow).not.toHaveBeenCalled()
+  })
+
+  /** A table nobody has seen yet is still cancelled outright, as before. */
+  it.each(['Preparation', 'ChangesRequested'] as const)('keeps the direct cancel for a %s table', async (status) => {
+    const user = userEvent.setup()
+    renderNotice(status)
+
+    expect(screen.queryByRole('button', { name: 'Pedir cancelar mesa' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cancelar mesa' }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.type(dialog.getByRole('textbox'), 'Ya no la voy a dirigir')
+    await user.click(dialog.getByRole('button', { name: 'Cancelar mesa' }))
+
+    await waitFor(() => expect(cancelNow).toHaveBeenCalledWith({ justification: 'Ya no la voy a dirigir' }, expect.anything()))
+  })
+
+  /** Only the Primary asks: a co-master sees neither request on a public table. */
+  it('hides both requests from a co-master', () => {
+    renderNotice('Opened', false)
+
+    expect(screen.queryByRole('button', { name: 'Pedir cancelar mesa' })).not.toBeInTheDocument()
+  })
+
+  /** **Asking is not doing**: the notice says the table carries on and offers nothing to press. */
+  it.each([
+    ['FinishRequested', /Ya pediste que se finalice la mesa y todavía no te respondieron/],
+    ['CancelRequested', /Ya pediste que se cancele la mesa y todavía no te respondieron/],
+  ] as const)('replaces every act with the wait while %s', (status, sentence) => {
+    renderNotice(status)
+
+    expect(screen.getByText(sentence)).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })
 

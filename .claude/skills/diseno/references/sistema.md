@@ -81,7 +81,7 @@ pantalla no depende del tema, así que no hay nada que arreglar ahí.
 
 ### Colores de estado — lo que más se repite
 
-Los nueve estados de mesa y los cinco de postulación aparecen en toda la aplicación. Se definen **una vez** como tokens semánticos; ninguna pantalla elige su propio verde.
+Los estados de mesa y los cinco de postulación aparecen en toda la aplicación. Se definen **una vez** como tokens semánticos; ninguna pantalla elige su propio verde.
 
 | Estado de mesa | Token | Lectura |
 |---|---|---|
@@ -92,6 +92,8 @@ Los nueve estados de mesa y los cinco de postulación aparecen en toda la aplica
 | `InProgress` | `--color-state-active` | azul — está jugándose |
 | `PauseRequested` | `--color-state-pending` | ámbar — esperando al admin |
 | `Pause` | `--color-state-paused` | violeta — congelada |
+| `FinishRequested` | `--color-state-pending` | ámbar — esperando al admin (ADR-07 «Mesas: ciclo de vida» §13 «Finalizar y cancelar una mesa pública los pide el `Primary` y los decide un admin») |
+| `CancelRequested` | `--color-state-pending` | ámbar — esperando al admin (ADR-07 §13) |
 | `Finished` | `--color-state-done` | gris azulado — terminó bien |
 | `Canceled` | `--color-state-canceled` | rojo apagado — se cortó |
 
@@ -103,7 +105,7 @@ Los nueve estados de mesa y los cinco de postulación aparecen en toda la aplica
 | `Blocked` | `--color-state-blocked` |
 | `Deleted` | `--color-state-draft` |
 
-**Accesibilidad**: el color nunca es el único portador de información. Cada badge lleva su etiqueta de texto, porque `Pause` y `PauseRequested` comparten familia de color y solo se distinguen leyendo.
+**Accesibilidad**: el color nunca es el único portador de información. Cada badge lleva su etiqueta de texto, porque `Pause` y `PauseRequested` comparten familia de color y solo se distinguen leyendo, y los tres `…Requested` comparten tono entre sí.
 
 ### Karma
 

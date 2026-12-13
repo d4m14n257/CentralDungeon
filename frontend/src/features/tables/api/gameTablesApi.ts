@@ -87,9 +87,40 @@ export const gameTablesApi = {
    */
   setSeekingPlayers: (id: string, request: SetSeekingPlayersRequest) =>
     api.put<GameTableDetail, SetSeekingPlayersRequest>(`/api/v1/game-tables/${id}/seeking-players`, request),
+  /**
+   * Closing a table that ran its course, **an admin's act**: a master asks with `requestFinish` instead.
+   *
+   * @param id the table
+   */
   finish: (id: string) => api.post<GameTableDetail>(`/api/v1/game-tables/${id}/finish`),
+  /**
+   * Ending a table early with a reason. An admin cancels from any status; the Primary only while the
+   * table is still private (`Draft`, `Preparation`, `ChangesRequested`) and is refused with
+   * `CANCEL_NEEDS_REVIEW` once it is public, where `requestCancel` is the way.
+   *
+   * @param id      the table
+   * @param request the reason, required
+   */
   cancel: (id: string, request: ChangeTableStatusRequest) =>
     api.post<GameTableDetail, ChangeTableStatusRequest>(`/api/v1/game-tables/${id}/cancel`, request),
+  /**
+   * The Primary **asking** to close a running table: `InProgress → FinishRequested`, plus the
+   * `TableFinish` request an admin answers.
+   *
+   * @param id      the table
+   * @param request the reason, required
+   */
+  requestFinish: (id: string, request: ChangeTableStatusRequest) =>
+    api.post<GameTableDetail, ChangeTableStatusRequest>(`/api/v1/game-tables/${id}/request-finish`, request),
+  /**
+   * The Primary **asking** to cancel a public table: `Opened`, `InProgress` or `Pause` →
+   * `CancelRequested`, plus the `TableCancel` request an admin answers.
+   *
+   * @param id      the table
+   * @param request the reason, required
+   */
+  requestCancel: (id: string, request: ChangeTableStatusRequest) =>
+    api.post<GameTableDetail, ChangeTableStatusRequest>(`/api/v1/game-tables/${id}/request-cancel`, request),
   /**
    * A master **asking** for a pause: `InProgress → PauseRequested`, plus the
    * `TablePause` request an admin answers.

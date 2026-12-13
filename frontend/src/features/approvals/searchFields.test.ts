@@ -25,6 +25,8 @@ describe('approvalRequestSearchFields', () => {
       'TableOpen',
       'General',
       'TablePause',
+      'TableFinish',
+      'TableCancel',
       'PlayerBan',
     ])
     expect(byName.status?.values?.map((choice) => choice.value)).toEqual(['Pending', 'Approved', 'Rejected'])

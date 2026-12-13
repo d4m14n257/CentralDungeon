@@ -90,7 +90,7 @@ export function notificationTarget(notification: Notification): string | null {
     case 'TableChangesRequested':
       return masterTableDetailPath(relatedEntityId)
     // An admin changed somebody else's table. The rewrite and the return to play land on the
-    // table; the pause and the cancellation on its history tab, because that is where the admin's
+    // table; the pause, the cancellation and the finish on its history tab, because that is where the admin's
     // reason is - the notification does not carry it. A removed table travels with no id at all
     // and stops at the guard above: there is nothing left to open.
     case 'TableEditedByAdmin':
@@ -98,6 +98,7 @@ export function notificationTarget(notification: Notification): string | null {
       return masterTableDetailPath(relatedEntityId)
     case 'TablePausedByAdmin':
     case 'TableCanceledByAdmin':
+    case 'TableFinishedByAdmin':
       return masterTableHistoryPath(relatedEntityId)
     // The schedule-clash notice names the *other* table but asks for an action on neither: the
     // fix is withdrawing one of the two pending applications, and that only happens from the

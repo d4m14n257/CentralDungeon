@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { ErrorState } from '@/components/ErrorState'
 import { RichTextView } from '@/components/RichTextView'
 import { Skeleton } from '@/components/ui/skeleton'
-import { browserTimeZone, formatDateTime } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime } from '@/lib/date'
 
 import { useMySubmissions } from '../api/useMySubmissions'
 import type { SubmittedFile } from '../types'
@@ -33,7 +34,7 @@ export function MySubmissions({ taskId, renderFiles }: MySubmissionsProps) {
   const { t, i18n } = useTranslation('tasks')
   // isLoadingError, not isError: a failed background refetch must not replace data already on screen with an error.
   const { data, isPending, isLoadingError, refetch } = useMySubmissions(taskId)
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
 
   if (isPending) {
     return <Skeleton className="h-12 w-full" />

@@ -9,7 +9,8 @@ import { PaginationControls } from '@/components/PaginationControls'
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { tableDetailPath } from '@/config/paths'
-import { browserTimeZone, formatDate } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDate } from '@/lib/date'
 
 import { useFinishedTables } from '../api/useFinishedTables'
 
@@ -40,6 +41,7 @@ export interface FinishedTablesDialogProps {
  */
 export function FinishedTablesDialog({ userId, canOpenTables, open, onOpenChange }: FinishedTablesDialogProps) {
   const { t, i18n } = useTranslation('users')
+  const timeZone = useTimeZone()
   const [page, setPage] = useState(0)
   const { data, isPending, isLoadingError, refetch } = useFinishedTables(userId, page, open)
 
@@ -81,7 +83,7 @@ export function FinishedTablesDialog({ userId, canOpenTables, open, onOpenChange
                     </p>
                     {table.closedAt && (
                       <p className="text-fg-subtle text-xs">
-                        {t('finishedTables.closedOn', { date: formatDate(table.closedAt, i18n.language, browserTimeZone()) })}
+                        {t('finishedTables.closedOn', { date: formatDate(table.closedAt, i18n.language, timeZone) })}
                       </p>
                     )}
                   </li>

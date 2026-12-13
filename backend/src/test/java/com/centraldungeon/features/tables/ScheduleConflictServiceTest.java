@@ -190,7 +190,9 @@ class ScheduleConflictServiceTest {
                                 GameTableStatus.ChangesRequested,
                                 GameTableStatus.Opened,
                                 GameTableStatus.InProgress,
-                                GameTableStatus.PauseRequested));
+                                GameTableStatus.PauseRequested,
+                                GameTableStatus.FinishRequested,
+                                GameTableStatus.CancelRequested));
     }
 
     /**

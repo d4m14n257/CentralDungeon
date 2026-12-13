@@ -97,8 +97,8 @@ class TableChangeNotifierTest {
     }
 
     @Test
-    @DisplayName("finishing has no ByAdmin variant: the masters hear the plain type whoever acted")
-    void finishingKeepsThePlainTypeForTheMasters() {
+    @DisplayName("a master who finishes the table leaves the co-masters the plain type")
+    void aMasterFinishingKeepsThePlainTypeForTheCoMasters() {
         GameTable table = table("t5", GameTableStatus.Finished);
         masters(table, master(table, "primary-1", MasterType.Primary), master(table, "co-1", MasterType.Secondary));
         players(table, "player-1");
@@ -106,6 +106,20 @@ class TableChangeNotifierTest {
         notifier.announceTransition(table, NotificationType.TableFinished, "primary-1", null);
 
         verify(notificationService).notifyTableChanged("co-1", table, NotificationType.TableFinished, TableMembership.Master);
+        verify(notificationService).notifyTableChanged("player-1", table, NotificationType.TableFinished, TableMembership.Player);
+    }
+
+    @Test
+    @DisplayName("an admin who does not run the table finishing it gives the masters the ByAdmin variant and the players the plain one")
+    void anAdminFinishingSomebodyElsesTableGivesTheMastersTheByAdminVariant() {
+        GameTable table = table("t5b", GameTableStatus.Finished);
+        masters(table, master(table, "primary-1", MasterType.Primary), master(table, "co-1", MasterType.Secondary));
+        players(table, "player-1");
+
+        notifier.announceTransition(table, NotificationType.TableFinished, "admin-1", null);
+
+        verify(notificationService).notifyTableChanged("primary-1", table, NotificationType.TableFinishedByAdmin, TableMembership.Master);
+        verify(notificationService).notifyTableChanged("co-1", table, NotificationType.TableFinishedByAdmin, TableMembership.Master);
         verify(notificationService).notifyTableChanged("player-1", table, NotificationType.TableFinished, TableMembership.Player);
     }
 

@@ -6,7 +6,10 @@ import {
   formatPlainDate,
   formatRelativeDate,
   formatMinutes,
+  timeZoneName,
+  toHourtime,
   formatSlot,
+  formatWeekBlock,
   localInputToUtcIso,
   localSlotToUtc,
   minutesOfDay,
@@ -71,13 +74,47 @@ describe('localSlotToUtc', () => {
   })
 })
 
-describe('minutesOfDay and formatMinutes', () => {
-  it('round-trips a time', () => {
-    expect(formatMinutes(minutesOfDay('20:30'))).toBe('20:30')
+/**
+ * `Intl` separates the clock from AM/PM with a non-breaking or narrow space, and a test should not
+ * depend on which one this ICU version picked.
+ */
+function plain(text: string): string {
+  return text.replace(/\s/g, ' ')
+}
+
+describe('minutesOfDay and toHourtime', () => {
+  it('round-trips a time in the 24-hour wire format', () => {
+    expect(toHourtime(minutesOfDay('20:30'))).toBe('20:30')
   })
 
   it('wraps a time past midnight, which is what closes a session that runs into the next day', () => {
-    expect(formatMinutes(minutesOfDay('23:00') + minutesOfDay('03:00'))).toBe('02:00')
+    expect(toHourtime(minutesOfDay('23:00') + minutesOfDay('03:00'))).toBe('02:00')
+  })
+})
+
+describe('formatMinutes', () => {
+  it('writes a 12-hour clock with PM in English', () => {
+    expect(plain(formatMinutes(minutesOfDay('20:30'), 'en'))).toBe('8:30 PM')
+  })
+
+  it('writes a 12-hour clock with p. m. in Spanish', () => {
+    expect(plain(formatMinutes(minutesOfDay('20:30'), 'es'))).toBe('8:30 p. m.')
+  })
+
+  it('reads midnight as 12 AM and noon as 12 PM, never as 0 or 24', () => {
+    expect(plain(formatMinutes(0, 'en'))).toBe('12:00 AM')
+    expect(plain(formatMinutes(12 * 60, 'en'))).toBe('12:00 PM')
+  })
+
+  it('wraps past the end of the day', () => {
+    expect(plain(formatMinutes(minutesOfDay('23:00') + minutesOfDay('03:00'), 'en'))).toBe('2:00 AM')
+  })
+})
+
+describe('timeZoneName', () => {
+  it('names the zone shortly, as the locale writes it', () => {
+    expect(timeZoneName(BUENOS_AIRES, 'en', new Date('2026-09-09T01:00:00Z'))).toBe('GMT-3')
+    expect(timeZoneName('UTC', 'en', new Date('2026-09-09T01:00:00Z'))).toBe('UTC')
   })
 })
 
@@ -139,11 +176,15 @@ describe('week minutes', () => {
 
 describe('formatSlot', () => {
   it('writes the start alone when there is no duration', () => {
-    expect(formatSlot({ weekday: 'Friday', hourtime: '20:00' }, 'es-AR')).toBe('Viernes 20:00')
+    expect(plain(formatSlot({ weekday: 'Friday', hourtime: '20:00' }, 'es-AR'))).toBe('Viernes 8:00 p. m.')
   })
 
   it('closes the range with the duration, wrapping past midnight', () => {
-    expect(formatSlot({ weekday: 'Tuesday', hourtime: '23:00' }, 'es-AR', '03:00')).toBe('Martes 23:00–02:00')
+    expect(plain(formatSlot({ weekday: 'Tuesday', hourtime: '23:00' }, 'es-AR', '03:00'))).toBe('Martes 11:00 p. m.–2:00 a. m.')
+  })
+
+  it('uses AM and PM in English too', () => {
+    expect(plain(formatSlot({ weekday: 'Tuesday', hourtime: '23:00' }, 'en', '03:00'))).toBe('Tuesday 11:00 PM–2:00 AM')
   })
 })
 
@@ -170,7 +211,12 @@ describe('formatDateTime and formatDate', () => {
    */
   it('reads a bare instant from the API as UTC and not as the reader wall clock', () => {
     expect(formatDateTime('2026-09-09T01:00:00', 'es', BUENOS_AIRES)).toMatch(/8 sept/)
-    expect(formatDateTime('2026-09-09T01:00:00', 'es', BUENOS_AIRES)).toMatch(/22:00/)
+    expect(plain(formatDateTime('2026-09-09T01:00:00', 'es', BUENOS_AIRES))).toMatch(/10:00 p\. m\./)
+  })
+
+  it('writes the time on a 12-hour clock followed by the zone, in both languages', () => {
+    expect(plain(formatDateTime('2026-09-09T01:00:00', 'en', BUENOS_AIRES))).toBe('Sep 8, 2026, 10:00 PM GMT-3')
+    expect(plain(formatDateTime('2026-09-09T01:00:00', 'es', MADRID))).toMatch(/3:00 a\. m\. (CEST|GMT\+2)$/)
   })
 
   it('shows the same instant as the next day in Madrid, which is where it falls', () => {
@@ -192,6 +238,15 @@ describe('formatDateTime and formatDate', () => {
  * The suite runs three hours behind UTC on purpose, which is exactly the zone where treating
  * a date as an instant shows the day before — the bug this function exists to not have.
  */
+describe('formatWeekBlock', () => {
+  it('names the day it starts on and closes the range on a 12-hour clock, without the zone', () => {
+    // Wednesday 01:00 UTC is Tuesday 10:00 PM in Buenos Aires; three hours long.
+    const block = { startMinute: 2 * 1440 + 60, durationMinutes: 180 }
+
+    expect(plain(formatWeekBlock(block, 'en', BUENOS_AIRES))).toBe('Tue 10:00 PM–1:00 AM')
+  })
+})
+
 describe('formatPlainDate', () => {
   it('shows the day the API sent, whatever zone the reader is in', () => {
     expect(formatPlainDate('2026-09-09', 'es')).toMatch(/9 sept/)

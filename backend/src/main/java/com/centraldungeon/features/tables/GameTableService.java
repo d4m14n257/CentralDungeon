@@ -79,6 +79,9 @@ public class GameTableService {
             // been decided yet - so dropping it from "mine" would make a player's table vanish while
             // an admin thinks it over, and reappear either way.
             GameTableStatus.PauseRequested,
+            // The same reasoning for the two other requests: the table is still being played until an admin decides.
+            GameTableStatus.FinishRequested,
+            GameTableStatus.CancelRequested,
             GameTableStatus.Pause);
 
     /** /my/tables/history: the two ways a run is over, and nothing else. */
@@ -139,9 +142,22 @@ public class GameTableService {
     private static final Set<GameTableStatus> CANCELABLE_STATUSES = Set.of(
             GameTableStatus.Unassigned, GameTableStatus.Preparation, GameTableStatus.ChangesRequested,
             GameTableStatus.Opened, GameTableStatus.InProgress,
-            // A table waiting on a pause it may never get is one its master has to be able to end.
+            // A table waiting on an answer is one an admin has to be able to end.
             GameTableStatus.PauseRequested,
+            GameTableStatus.FinishRequested,
+            GameTableStatus.CancelRequested,
             GameTableStatus.Pause);
+
+    /**
+     * The statuses a Primary who is not an admin may cancel from directly: the table was never public,
+     * so nobody but the admins has seen it. Anything else is a request an admin answers.
+     */
+    private static final Set<GameTableStatus> PRIMARY_DIRECT_CANCEL_STATUSES = Set.of(
+            GameTableStatus.Unassigned, GameTableStatus.Preparation, GameTableStatus.ChangesRequested);
+
+    /** The statuses a Primary may ask to cancel a table from. */
+    private static final Set<GameTableStatus> CANCEL_REQUESTABLE_STATUSES =
+            Set.of(GameTableStatus.Opened, GameTableStatus.InProgress, GameTableStatus.Pause);
 
     private final GameTableRepository gameTableRepository;
     private final TableTypeRepository tableTypeRepository;
@@ -639,7 +655,10 @@ public class GameTableService {
     }
 
     /**
-     * The master closing a table that ran its course. InProgress to Finished.
+     * An admin closing a table that ran its course. InProgress to Finished.
+     *
+     * <p>The Primary master does not finish a table on their own: they ask with
+     * {@link #markFinishRequested} and an admin answers.
      *
      * <p>This is where {@code closed_at} gets stamped. It is not bookkeeping: it starts the
      * two-week window in which the people who shared the table can still see each other's profiles,
@@ -648,17 +667,13 @@ public class GameTableService {
      * <p>Everybody else joined to the table is told it is over: its co-masters and its players.
      *
      * @param gameTableId the table
-     * @param actorId     the actor, from the token; has to be the table's Primary
+     * @param actorId     the admin, from the token
      * @return the table after the change
-     * @throws NotFoundException if the table does not exist, or the actor cannot see it - the same
-     *         answer as a table that does not exist
-     * @throws ForbiddenActionException if the actor sees the table but is not its Primary
      * @throws ConflictException if the table was not InProgress
      */
     @Transactional
     public GameTableDetailResponse finish(String gameTableId, String actorId) {
         GameTable gameTable = lockTable(gameTableId);
-        requirePrimaryOf(gameTableId, actorId, "finish");
         if (gameTable.getStatus() != GameTableStatus.InProgress) {
             throw new ConflictException("Cannot finish a table in status " + gameTable.getStatus());
         }
@@ -669,8 +684,9 @@ public class GameTableService {
     }
 
     /**
-     * Either the table's own Primary or a platform admin may cancel it - the only transition
-     * either can trigger.
+     * An admin cancels a table from any cancelable status. The table's own Primary cancels directly
+     * only a table that was never public; once it is {@code Opened}, running or paused they have to
+     * ask with {@link #markCancelRequested} and an admin answers.
      *
      * <p>Everybody else joined to the table is told: its co-masters and its players. A master hears
      * {@code TableCanceledByAdmin} when the one who cancelled is an admin who does not run the table.
@@ -682,7 +698,9 @@ public class GameTableService {
      * @throws NotFoundException if the table does not exist, or the actor cannot see it - the same
      *         answer as a table that does not exist
      * @throws ForbiddenActionException if the actor sees the table but is neither its Primary nor an admin
-     * @throws ConflictException        if the table cannot be cancelled from its current status
+     * @throws ConflictException        if the table cannot be cancelled from its current status, or
+     *                                   409 {@code CANCEL_NEEDS_REVIEW} when the Primary is not an admin
+     *                                   and the table is already public
      */
     @Transactional
     public GameTableDetailResponse cancel(String gameTableId, String actorId, ChangeTableStatusRequest request) {
@@ -695,6 +713,11 @@ public class GameTableService {
         GameTableStatus from = gameTable.getStatus();
         if (!CANCELABLE_STATUSES.contains(from)) {
             throw new ConflictException("Cannot cancel a table in status " + from);
+        }
+        if (!PRIMARY_DIRECT_CANCEL_STATUSES.contains(from) && !isAdmin(actorId)) {
+            throw new ConflictException(
+                    "A table in status " + from + " is cancelled by an admin: ask for it with request-cancel",
+                    ConflictException.CANCEL_NEEDS_REVIEW);
         }
         sealClosedAt(gameTable);
         recordStatusChange(gameTable, from, GameTableStatus.Canceled, actorId, request.justification());
@@ -886,6 +909,163 @@ public class GameTableService {
             throw new ConflictException("Cannot refuse a pause for a table in status " + gameTable.getStatus());
         }
         recordStatusChange(gameTable, GameTableStatus.PauseRequested, GameTableStatus.InProgress, actorId, resolutionNote);
+        return toDetail(gameTable);
+    }
+
+    /**
+     * The Primary master <em>asking</em> to finish the table. InProgress to FinishRequested.
+     *
+     * <p>Like {@link #markPauseRequested} it only moves the table: the request is written by
+     * {@code ApprovalService} in the same transaction. Unlike a pause, only the Primary may ask - the
+     * decision to close the table is theirs, not a co-master's.
+     *
+     * @param gameTableId the table
+     * @param actorId     the actor, from the token; has to be the Primary
+     * @return the table, now FinishRequested
+     * @throws NotFoundException if the table does not exist, or the actor cannot see it
+     * @throws ForbiddenActionException if the actor sees the table but is not its Primary
+     * @throws ConflictException if the table was not InProgress
+     */
+    @Transactional
+    public GameTableDetailResponse markFinishRequested(String gameTableId, String actorId) {
+        GameTable gameTable = lockTable(gameTableId);
+        requirePrimaryOf(gameTableId, actorId, "ask to finish");
+        if (gameTable.getStatus() != GameTableStatus.InProgress) {
+            throw new ConflictException("Cannot ask to finish a table in status " + gameTable.getStatus());
+        }
+        recordStatusChange(gameTable, GameTableStatus.InProgress, GameTableStatus.FinishRequested, actorId, null);
+        return toDetail(gameTable);
+    }
+
+    /**
+     * The Primary master <em>asking</em> to cancel a public table. Opened, InProgress or Pause to
+     * CancelRequested.
+     *
+     * <p>The status the table came from stays in its history, which is where a rejection reads it to
+     * send the table back.
+     *
+     * @param gameTableId the table
+     * @param actorId     the actor, from the token; has to be the Primary
+     * @return the table, now CancelRequested
+     * @throws NotFoundException if the table does not exist, or the actor cannot see it
+     * @throws ForbiddenActionException if the actor sees the table but is not its Primary
+     * @throws ConflictException if the table is not Opened, InProgress or Pause
+     */
+    @Transactional
+    public GameTableDetailResponse markCancelRequested(String gameTableId, String actorId) {
+        GameTable gameTable = lockTable(gameTableId);
+        requirePrimaryOf(gameTableId, actorId, "ask to cancel");
+        GameTableStatus from = gameTable.getStatus();
+        if (!CANCEL_REQUESTABLE_STATUSES.contains(from)) {
+            throw new ConflictException("Cannot ask to cancel a table in status " + from);
+        }
+        recordStatusChange(gameTable, from, GameTableStatus.CancelRequested, actorId, null);
+        return toDetail(gameTable);
+    }
+
+    /**
+     * An admin saying yes to a requested finish. FinishRequested to Finished, sealing {@code closed_at}.
+     *
+     * <p>Everybody joined to the table is told except the admin and the master who asked, who hears
+     * the answer through the resolution of their request. The resolution note is the transition's
+     * justification, as it is for a pause.
+     *
+     * @param gameTableId    the table
+     * @param actorId        the admin, from the token
+     * @param requesterId    the master who asked, who is not notified twice
+     * @param resolutionNote why they approved it
+     * @return the table, now Finished
+     * @throws ConflictException if the table was not waiting on a finish
+     */
+    @Transactional
+    public GameTableDetailResponse applyApprovedFinish(
+            String gameTableId, String actorId, String requesterId, String resolutionNote) {
+        return closeRequested(gameTableId, actorId, requesterId, resolutionNote,
+                GameTableStatus.FinishRequested, GameTableStatus.Finished, NotificationType.TableFinished);
+    }
+
+    /**
+     * An admin saying yes to a requested cancellation. CancelRequested to Canceled, sealing
+     * {@code closed_at}.
+     *
+     * @param gameTableId    the table
+     * @param actorId        the admin, from the token
+     * @param requesterId    the master who asked, who is not notified twice
+     * @param resolutionNote why they approved it
+     * @return the table, now Canceled
+     * @throws ConflictException if the table was not waiting on a cancellation
+     */
+    @Transactional
+    public GameTableDetailResponse applyApprovedCancel(
+            String gameTableId, String actorId, String requesterId, String resolutionNote) {
+        return closeRequested(gameTableId, actorId, requesterId, resolutionNote,
+                GameTableStatus.CancelRequested, GameTableStatus.Canceled, NotificationType.TableCanceled);
+    }
+
+    /**
+     * An admin saying no to a requested finish. FinishRequested back to the status it came from.
+     *
+     * @param gameTableId    the table
+     * @param actorId        the admin, from the token
+     * @param resolutionNote why they refused, recorded on the way back
+     * @return the table, back where it was
+     * @throws ConflictException if the table was not waiting on a finish
+     */
+    @Transactional
+    public GameTableDetailResponse revertRequestedFinish(String gameTableId, String actorId, String resolutionNote) {
+        return revertRequested(gameTableId, actorId, resolutionNote, GameTableStatus.FinishRequested);
+    }
+
+    /**
+     * An admin saying no to a requested cancellation. CancelRequested back to the status it came from
+     * - Opened, InProgress or Pause.
+     *
+     * @param gameTableId    the table
+     * @param actorId        the admin, from the token
+     * @param resolutionNote why they refused, recorded on the way back
+     * @return the table, back where it was
+     * @throws ConflictException if the table was not waiting on a cancellation
+     */
+    @Transactional
+    public GameTableDetailResponse revertRequestedCancel(String gameTableId, String actorId, String resolutionNote) {
+        return revertRequested(gameTableId, actorId, resolutionNote, GameTableStatus.CancelRequested);
+    }
+
+    /** The approval of a finish or a cancellation: the table closes and the people joined to it are told. */
+    private GameTableDetailResponse closeRequested(
+            String gameTableId,
+            String actorId,
+            String requesterId,
+            String resolutionNote,
+            GameTableStatus requested,
+            GameTableStatus closed,
+            NotificationType announcement) {
+        GameTable gameTable = lockTable(gameTableId);
+        if (gameTable.getStatus() != requested) {
+            throw new ConflictException("Cannot grant " + requested + " to a table in status " + gameTable.getStatus());
+        }
+        sealClosedAt(gameTable);
+        recordStatusChange(gameTable, requested, closed, actorId, resolutionNote);
+        tableChangeNotifier.announceTransition(gameTable, announcement, actorId, requesterId);
+        return toDetail(gameTable);
+    }
+
+    /**
+     * The refusal of a finish or a cancellation. The table goes back to the status its request came
+     * from, read from the history: a cancellation can be asked from three of them and no column keeps it.
+     */
+    private GameTableDetailResponse revertRequested(
+            String gameTableId, String actorId, String resolutionNote, GameTableStatus requested) {
+        GameTable gameTable = lockTable(gameTableId);
+        if (gameTable.getStatus() != requested) {
+            throw new ConflictException("Cannot refuse " + requested + " for a table in status " + gameTable.getStatus());
+        }
+        GameTableStatus origin = tableStatusChangeRepository
+                .findFirstByGameTable_IdAndToStatusOrderByCreatedAtDescIdDesc(gameTableId, requested)
+                .map(TableStatusChange::getFromStatus)
+                .orElseThrow(() -> new IllegalStateException(
+                        "Table " + gameTableId + " is in " + requested + " but its history never entered it"));
+        recordStatusChange(gameTable, requested, origin, actorId, resolutionNote);
         return toDetail(gameTable);
     }
 

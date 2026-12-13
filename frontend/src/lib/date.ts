@@ -42,9 +42,9 @@ const REFERENCE_MONDAY_UTC = Date.UTC(2026, 5, 15)
 /**
  * The reader's own time zone, from the browser.
  *
- * It is the **fallback only**: when a profile states a zone, that is the one to pass, because
- * somebody travelling has not moved their table. Callers pass the zone explicitly; this is
- * what they use when there is nothing to pass.
+ * It is the **fallback and the suggestion only**: when a profile states a zone, that is the one to
+ * show times in, because somebody travelling has not moved their table. Screens get the right one
+ * from `useTimeZone`; this is what that hook falls back to, and what onboarding pre-selects.
  *
  * @returns an IANA zone name such as `America/Argentina/Buenos_Aires`
  */
@@ -64,15 +64,47 @@ export function minutesOfDay(hourtime: string): number {
 }
 
 /**
- * Formats minutes since midnight back into `HH:mm`.
+ * Formats minutes since midnight as the 24-hour `HH:mm` the API and `<input type="time">` speak.
+ *
+ * This is the **wire format**, never what a person reads: use {@link formatMinutes} for display.
  *
  * @param minutes minutes since 00:00; values outside the day wrap
  * @returns the time as `HH:mm`
  */
-export function formatMinutes(minutes: number): string {
-  const normalized = ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
+export function toHourtime(minutes: number): string {
+  const normalized = mod(minutes, MINUTES_PER_DAY)
   const hours = Math.floor(normalized / 60)
   return `${String(hours).padStart(2, '0')}:${String(normalized % 60).padStart(2, '0')}`
+}
+
+/**
+ * Formats minutes since midnight as a 12-hour clock time with AM/PM, the way a person reads it.
+ *
+ * @param minutes minutes since 00:00; values outside the day wrap
+ * @param locale  the BCP-47 locale, which decides how the AM/PM marker is written (`10:00 PM`,
+ *                `10:00 p. m.`)
+ * @returns the time, e.g. `8:30 PM`
+ */
+export function formatMinutes(minutes: number, locale: string): string {
+  // A fixed UTC day: only the time of day is read back, so no zone can shift it.
+  const instant = new Date(Date.UTC(1970, 0, 1) + mod(minutes, MINUTES_PER_DAY) * 60_000)
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'UTC' }).format(instant)
+}
+
+/**
+ * The short name of a time zone as it reads at an instant: `GMT-3`, `EST`, `CEST`.
+ *
+ * Meant to follow a time of day so that it never reads as "somebody else's" hour. Takes an instant
+ * because the same zone is `EST` in winter and `EDT` in summer.
+ *
+ * @param timeZone the IANA zone
+ * @param locale   the BCP-47 locale
+ * @param at       the instant to name the zone at; now by default
+ * @returns the short name, or the IANA id when `Intl` has none
+ */
+export function timeZoneName(timeZone: string, locale: string, at: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: 'short' }).formatToParts(at)
+  return parts.find((part) => part.type === 'timeZoneName')?.value ?? timeZone
 }
 
 /**
@@ -175,11 +207,12 @@ export function splitBlockByDay(block: WeekBlock): { dayIndex: number; startMinu
 }
 
 /**
- * A week block written the way a person reads it: "Martes 20:00–23:00".
+ * A week block written the way a person reads it: "Mar 8:00 PM–11:00 PM".
  *
  * The same phrasing {@link formatSlot} produces, for a block that travels as minutes rather than as
  * a weekday and a time. It names the day the block **starts** on, in the reader's zone, and closes
- * the range with where it ends — even when that is the small hours of the next day.
+ * the range with where it ends — even when that is the small hours of the next day. It does not
+ * name the zone: a list of blocks states it once in its header, and repeating it on every one is clutter.
  *
  * @param block    the stretch, in UTC minutes from Monday 00:00
  * @param locale   the BCP-47 locale
@@ -190,8 +223,8 @@ export function formatWeekBlock(block: WeekBlock, locale: string, timeZone: stri
   const localStart = utcWeekMinuteToLocal(block.startMinute, timeZone)
   const day = WEEKDAYS[Math.floor(localStart / MINUTES_PER_DAY)]
   const startOfDay = localStart % MINUTES_PER_DAY
-  const start = formatMinutes(startOfDay)
-  const end = formatMinutes((startOfDay + block.durationMinutes) % MINUTES_PER_DAY)
+  const start = formatMinutes(startOfDay, locale)
+  const end = formatMinutes(startOfDay + block.durationMinutes, locale)
   return `${weekdayName(day ?? 'Monday', locale, 'short')} ${start}–${end}`
 }
 
@@ -223,7 +256,10 @@ export function weekdayName(weekday: Weekday, locale: string, width: 'long' | 's
 }
 
 /**
- * A slot written out the way a person reads it: "martes 20:00".
+ * A slot written out the way a person reads it: "Martes 8:00 p. m.".
+ *
+ * It does not name the zone, for the same reason {@link formatWeekBlock} does not: slots come in
+ * lists, and the list says once which zone it is in.
  *
  * @param slot     the slot, **already in the reader's zone** — convert with {@link utcSlotToLocal}
  *                 first, so the caller decides once whether it is showing local or UTC
@@ -232,24 +268,35 @@ export function weekdayName(weekday: Weekday, locale: string, width: 'long' | 's
  * @returns the slot as a phrase, with its end time when a duration was given
  */
 export function formatSlot(slot: WeeklySlot, locale: string, duration?: string | null): string {
-  const start = formatMinutes(minutesOfDay(slot.hourtime))
+  const start = formatMinutes(minutesOfDay(slot.hourtime), locale)
   if (!duration) {
     return `${weekdayName(slot.weekday, locale)} ${start}`
   }
-  const end = formatMinutes(minutesOfDay(slot.hourtime) + minutesOfDay(duration))
+  const end = formatMinutes(minutesOfDay(slot.hourtime) + minutesOfDay(duration), locale)
   return `${weekdayName(slot.weekday, locale)} ${start}–${end}`
 }
 
 /**
- * An ISO-8601 UTC instant as a date and time in the reader's zone.
+ * An ISO-8601 UTC instant as a date and a 12-hour time with its zone, in the reader's zone:
+ * "Sep 9, 2026, 10:00 PM GMT-3".
  *
  * @param iso      the instant, as the API sends it
  * @param locale   the BCP-47 locale
  * @param timeZone the IANA zone to show it in
- * @returns the formatted date and time
+ * @returns the formatted date, time of day with AM/PM, and the short zone name
  */
 export function formatDateTime(iso: string, locale: string, timeZone: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(utcInstant(iso))
+  const instant = utcInstant(iso)
+  // `dateStyle` cannot be combined with individual time fields, so the two halves are joined here.
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone }).format(instant)
+  const time = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZoneName: 'short',
+    timeZone,
+  }).format(instant)
+  return `${date}, ${time}`
 }
 
 /**
@@ -405,5 +452,5 @@ function weeklyMinutes(slot: WeeklySlot): number {
 function shiftSlot(slot: WeeklySlot, deltaMinutes: number): WeeklySlot {
   const shifted = (((weeklyMinutes(slot) + deltaMinutes) % MINUTES_PER_WEEK) + MINUTES_PER_WEEK) % MINUTES_PER_WEEK
   const weekday = WEEKDAYS[Math.floor(shifted / MINUTES_PER_DAY)]
-  return { weekday: weekday ?? 'Monday', hourtime: formatMinutes(shifted % MINUTES_PER_DAY) }
+  return { weekday: weekday ?? 'Monday', hourtime: toHourtime(shifted % MINUTES_PER_DAY) }
 }

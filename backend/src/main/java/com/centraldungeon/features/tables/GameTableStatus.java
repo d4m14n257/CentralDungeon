@@ -5,8 +5,9 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * The full 10-state machine, plus Deleted. PauseRequested is where a table waits
- * while an admin answers a master's request for a pause; an admin pausing directly skips it.
+ * The full 12-state machine, plus Deleted. PauseRequested, FinishRequested and CancelRequested are
+ * where a table waits while an admin answers its master's request for a pause, a finish or a
+ * cancellation; an admin doing any of the three directly skips them.
  *
  * <p><b>Deleted is not a lifecycle state.</b> It is the soft-delete marker, paired with
  * deleted_at, and only a table that was never public can reach it: every
@@ -51,6 +52,19 @@ public enum GameTableStatus {
 
     /** The master asked for a pause and an admin has not answered yet. */
     PauseRequested,
+
+    /**
+     * The master asked to finish the table and an admin has not answered yet. The table is still
+     * being played: it keeps its agenda and its slot until the answer arrives.
+     */
+    FinishRequested,
+
+    /**
+     * The master asked to cancel a table that was already public and an admin has not answered yet.
+     * Like {@link #FinishRequested}, nothing has been decided: the table is still live, accepts no
+     * applications and cannot be edited by its master.
+     */
+    CancelRequested,
 
     /** Paused: the agenda is frozen and pending sessions stop showing. */
     Pause,

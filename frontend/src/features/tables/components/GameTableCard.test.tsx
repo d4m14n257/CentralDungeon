@@ -95,13 +95,14 @@ describe('GameTableCard', () => {
   })
 
   /**
-   * The agenda travels in UTC and is shown in local time: Wednesday 01:00 UTC is Tuesday 22:00
+   * The agenda travels in UTC and is shown in local time: Wednesday 01:00 UTC is Tuesday 10:00 PM
    * in the zone the suite runs in (`vite.config.ts`), so the day shifts one back.
    */
   it('shows the agenda converted to the reader zone, not the UTC it travels in', () => {
     renderCard({ ...baseTable, schedule: [{ weekday: 'Wednesday', hourtime: '01:00:00', duration: '03:00' }] })
 
-    expect(screen.getByText(/Martes 22:00/)).toBeInTheDocument()
+    // One zone name closes the whole agenda, so a list of slots is not repeated with it.
+    expect(screen.getByText(/Martes 10:00\s+p\.\s+m\.–1:00\s+a\.\s+m\.\s+GMT-3/)).toBeInTheDocument()
   })
 
   /** The warning shows on the card, not only when somebody tries to apply. */

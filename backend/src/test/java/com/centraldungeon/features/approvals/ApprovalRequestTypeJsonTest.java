@@ -55,22 +55,25 @@ class ApprovalRequestTypeJsonTest {
     }
 
     /**
-     * All five, <b>and each with its producer</b>. Three types were declared on purpose at first and this test used to
-     * say "three and not five" so that adding the other two without the flow that emits them would fail
-     * here first - an orphan type. Both producers exist now, so the assertion
-     * inverts: all five exist, and the two new ones travel over the wire.
+     * All seven, <b>and each with its producer</b>. A type declared without the flow that emits it is an
+     * orphan, so adding one means adding its producer in the same change and updating this list.
      */
     @Test
-    void theFiveTypesExistEachWithItsProducer() {
+    void theSevenTypesExistEachWithItsProducer() {
         assertThat(ApprovalRequestType.values())
                 .containsExactly(
                         ApprovalRequestType.MasterGrant, ApprovalRequestType.TableOpen, ApprovalRequestType.General,
-                        ApprovalRequestType.TablePause, ApprovalRequestType.PlayerBan);
+                        ApprovalRequestType.TablePause, ApprovalRequestType.PlayerBan,
+                        ApprovalRequestType.TableFinish, ApprovalRequestType.TableCancel);
 
         assertThat(json.readValue("\"TablePause\"", ApprovalRequestType.class))
                 .isEqualTo(ApprovalRequestType.TablePause);
         assertThat(json.readValue("\"PlayerBan\"", ApprovalRequestType.class))
                 .isEqualTo(ApprovalRequestType.PlayerBan);
+        assertThat(json.readValue("\"TableFinish\"", ApprovalRequestType.class))
+                .isEqualTo(ApprovalRequestType.TableFinish);
+        assertThat(json.readValue("\"TableCancel\"", ApprovalRequestType.class))
+                .isEqualTo(ApprovalRequestType.TableCancel);
     }
 
     /**
@@ -102,5 +105,7 @@ class ApprovalRequestTypeJsonTest {
         assertThat(ApprovalRequestType.General.entityType()).isEqualTo(ApprovalEntityResolver.USER);
         assertThat(ApprovalRequestType.TablePause.entityType()).isEqualTo(ApprovalEntityResolver.GAME_TABLE);
         assertThat(ApprovalRequestType.PlayerBan.entityType()).isEqualTo(ApprovalEntityResolver.TABLE_REGISTRATION);
+        assertThat(ApprovalRequestType.TableFinish.entityType()).isEqualTo(ApprovalEntityResolver.GAME_TABLE);
+        assertThat(ApprovalRequestType.TableCancel.entityType()).isEqualTo(ApprovalEntityResolver.GAME_TABLE);
     }
 }

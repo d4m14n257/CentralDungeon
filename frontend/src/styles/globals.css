@@ -76,7 +76,7 @@
   --color-state-draft-dot: #94a3b8;
   --color-state-draft-bg: #1e293b;
   --color-state-draft-fg: #cbd5e1;
-  /* Preparation / PauseRequested / Candidate */
+  /* Preparation / PauseRequested / FinishRequested / CancelRequested / Candidate */
   --color-state-pending-dot: #fbbf24;
   --color-state-pending-bg: #422006;
   --color-state-pending-fg: #fcd34d;

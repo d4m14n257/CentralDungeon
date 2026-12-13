@@ -53,17 +53,17 @@ describe('WeeklyScheduleGrid on a phone', () => {
     const tuesday = within(days[0]!.closest('section')!)
     const rows = tuesday.getAllByRole('listitem')
     expect(rows).toHaveLength(2)
-    // The 18:00 slot comes first even though its table was listed second.
-    expect(rows[0]).toHaveTextContent('18:00–19:00')
+    // The 6:00 PM slot comes first even though its table was listed second.
+    expect(rows[0]).toHaveTextContent('6:00 p. m.–7:00 p. m.')
     expect(rows[0]).toHaveTextContent('1 h')
     expect(rows[0]).toHaveTextContent('Faro Gris')
-    expect(rows[1]).toHaveTextContent('20:00–23:00')
+    expect(rows[1]).toHaveTextContent('8:00 p. m.–11:00 p. m.')
     expect(rows[1]).toHaveTextContent('3 h')
     expect(within(rows[1]!).getByRole('link', { name: 'La Cripta' })).toHaveAttribute('href', '/tables/late')
 
     const thursday = within(days[1]!.closest('section')!).getAllByRole('listitem')
     expect(thursday).toHaveLength(1)
-    expect(thursday[0]).toHaveTextContent('21:00–22:30')
+    expect(thursday[0]).toHaveTextContent('9:00 p. m.–10:30 p. m.')
     expect(thursday[0]).toHaveTextContent('1 h 30 min')
   })
 })

@@ -6,7 +6,7 @@ import com.centraldungeon.common.security.RefreshCookieFactory;
 import com.centraldungeon.features.users.PlatformRole;
 import com.centraldungeon.features.users.User;
 import com.centraldungeon.features.users.UserService;
-import com.centraldungeon.features.users.dto.UpdateUserRequest;
+import com.centraldungeon.features.users.dto.CompleteOnboardingRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.EnumSet;
 import java.util.Set;
@@ -29,6 +29,9 @@ public class TestLoginController {
 
     /** The country every fixture user gets when onboarding is completed for them. */
     private static final String FIXTURE_COUNTRY = "AR";
+
+    /** The time zone every fixture user gets when onboarding is completed for them. */
+    private static final String FIXTURE_TIME_ZONE = "UTC";
 
     /** Creates the test user, or reuses them across runs. */
     private final UserService userService;
@@ -103,7 +106,7 @@ public class TestLoginController {
         User user = userService.findOrCreateByDiscordId(discordId, discordId);
         if (!user.hasCompletedOnboarding()) {
             // Onboarding blocks every route: a fixture without it would land every spec on /onboarding.
-            userService.completeOnboarding(user.getId(), new UpdateUserRequest(discordId, FIXTURE_COUNTRY));
+            userService.completeOnboarding(user.getId(), new CompleteOnboardingRequest(discordId, FIXTURE_COUNTRY, FIXTURE_TIME_ZONE));
         }
         testDataService.setRolesExactly(user, wantedRoles(asMaster, asAdmin, asOwner));
 

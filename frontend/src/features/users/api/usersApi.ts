@@ -6,7 +6,7 @@ import type { CompleteOnboardingInput, FinishedTable, Profile, User, UserSummary
 export const usersApi = {
   me: () => api.get<User>('/api/v1/users/me'),
   completeOnboarding: (input: CompleteOnboardingInput) => api.post<User, CompleteOnboardingInput>('/api/v1/users/me/onboarding', input),
-  /** The later edit of the same two fields; refused while onboarding is still pending. */
+  /** The later edit of the same fields; refused while onboarding is still pending. */
   updateProfile: (input: CompleteOnboardingInput) => api.patch<User, CompleteOnboardingInput>('/api/v1/users/me', input),
   /** `q` speaks the search language of lib/searchQuery.ts; the backend parses it again. */
   search: (query: string, size = 8) => api.getPage<UserSummary>('/api/v1/users/search', { q: query, size }),

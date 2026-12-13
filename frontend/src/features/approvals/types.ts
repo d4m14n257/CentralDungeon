@@ -3,17 +3,18 @@ import type { StrictOmit } from '@/types/utils'
 /**
  * The kinds of request the platform knows.
  *
- * **Five, and the last two arrived with their producer** — the rule being that a value of an enum
- * that nothing emits is an orphan, so the first three were declared alone. `TablePause` is emitted by
- * `POST /game-tables/{id}/request-pause` and `PlayerBan` by `.../registrations/{id}/request-block`.
+ * **Seven, and everything after the first three arrived with its producer** — the rule being that a value of an enum
+ * that nothing emits is an orphan, so the first three were declared alone. `TablePause`, `TableFinish` and `TableCancel`
+ * are emitted by `POST /game-tables/{id}/request-pause`, `.../request-finish` and `.../request-cancel`,
+ * and `PlayerBan` by `.../registrations/{id}/request-block`.
  *
- * **Neither of the two new ones can be raised from `POST /api/v1/requests`** — see
+ * **None of the later four can be raised from `POST /api/v1/requests`** — see
  * `SUBMITTABLE_REQUEST_TYPES` in `requestTypes.ts`. Both are *about* something other than the person
  * asking, and that endpoint takes no `entityId` on purpose.
  *
  * A union of literals and not a TS `enum`: mirror of `ApprovalRequestType`.
  */
-export type ApprovalRequestType = 'MasterGrant' | 'TableOpen' | 'General' | 'TablePause' | 'PlayerBan'
+export type ApprovalRequestType = 'MasterGrant' | 'TableOpen' | 'General' | 'TablePause' | 'TableFinish' | 'TableCancel' | 'PlayerBan'
 
 /**
  * The kinds `POST /api/v1/requests` accepts: the three that are *about whoever is asking*.

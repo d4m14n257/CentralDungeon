@@ -63,7 +63,7 @@
     "account": {
       "title": "Tu cuenta",
       "login": "Se entra con Discord y hay que ser miembro del servidor de la comunidad. No hay registro propio ni contraseña.",
-      "onboarding": "La primera vez se piden dos datos: el nombre que se va a mostrar y el país. Hasta completarlos no se puede seguir.",
+      "onboarding": "La primera vez se piden tres datos: el nombre que se va a mostrar, el país y tu zona horaria, en la que se te muestran todas las horas. Hasta completarlos no se puede seguir.",
       "theme": "Desde el menú del avatar se cambia entre tema claro y oscuro, se elige el idioma y se cierra sesión. La primera vez el idioma se toma del navegador; si no se puede saber, queda en español. Lo que elijas se recuerda."
     },
     "notifications": {
@@ -132,6 +132,8 @@
       "InProgress": "Ya empezó a jugarse.",
       "PauseRequested": "El master pidió pausarla y espera respuesta.",
       "Pause": "Está congelada; se puede retomar.",
+      "FinishRequested": "El master pidió finalizarla y espera respuesta.",
+      "CancelRequested": "El master pidió cancelarla y espera respuesta.",
       "Finished": "Terminó como estaba previsto.",
       "Canceled": "Se cortó antes de terminar, con un motivo escrito."
     }

@@ -11,6 +11,8 @@ import com.centraldungeon.common.exception.ConflictException;
 import com.centraldungeon.common.exception.NotFoundException;
 import com.centraldungeon.features.tables.MasterRepository;
 import com.centraldungeon.features.tables.MasterRowStatus;
+import com.centraldungeon.common.exception.InvalidRequestException;
+import com.centraldungeon.features.users.dto.CompleteOnboardingRequest;
 import com.centraldungeon.features.users.dto.UpdateUserRequest;
 import com.centraldungeon.features.users.dto.UserDetailResponse;
 import java.util.Optional;
@@ -108,13 +110,57 @@ class UserServiceTest {
         when(userRoleRepository.findActiveRoleNames("user-4")).thenReturn(Set.of("Player"));
         when(masterRepository.existsByUser_IdAndStatus("user-4", MasterRowStatus.Created)).thenReturn(false);
         when(userMapper.toDetailResponse(user, Set.of("Player"), false))
-                .thenReturn(new UserDetailResponse("user-4", "Onboarded Name", "AR", false, Set.of("Player"), false));
+                .thenReturn(new UserDetailResponse("user-4", "Onboarded Name", "AR", "America/Mexico_City", false, Set.of("Player"), false));
 
-        UserDetailResponse response = userService.completeOnboarding("user-4", new UpdateUserRequest("Onboarded Name", "AR"));
+        UserDetailResponse response = userService.completeOnboarding("user-4", new CompleteOnboardingRequest("Onboarded Name", "AR", "America/Mexico_City"));
 
         assertThat(user.getName()).isEqualTo("Onboarded Name");
         assertThat(user.getCountry()).isEqualTo("AR");
+        assertThat(user.getTimeZone()).isEqualTo("America/Mexico_City");
         assertThat(response.needsOnboarding()).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "Mars/Olympus", "+02:00", "GMT+2", "../etc/passwd", "america/mexico_city"})
+    void aTimeZoneThatIsNotAnIanaRegionIdIsRefusedAndNothingIsWritten(String timeZone) {
+        User user = persistedUser("user-9", "discord-9", "X");
+        when(userRepository.findById("user-9")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> userService.completeOnboarding("user-9", new CompleteOnboardingRequest("N", "AR", timeZone)))
+                .isInstanceOfSatisfying(InvalidRequestException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo("INVALID_TIME_ZONE"));
+        assertThat(user.getName()).isNull();
+        assertThat(user.getTimeZone()).isNull();
+    }
+
+    @Test
+    void theProfileEditSavesAValidTimeZoneAndKeepsTheCurrentOneWhenNoneIsSent() {
+        User user = persistedUser("user-10", "discord-10", "X");
+        user.setName("Old");
+        user.setCountry("AR");
+        user.setTimeZone("UTC");
+        when(userRepository.findById("user-10")).thenReturn(Optional.of(user));
+
+        userService.updateProfile("user-10", new UpdateUserRequest("Old", "AR", "Asia/Tokyo"));
+        assertThat(user.getTimeZone()).isEqualTo("Asia/Tokyo");
+
+        userService.updateProfile("user-10", new UpdateUserRequest("Old", "AR", null));
+        assertThat(user.getTimeZone()).isEqualTo("Asia/Tokyo");
+    }
+
+    @Test
+    void theProfileEditRefusesAnInvalidTimeZone() {
+        User user = persistedUser("user-11", "discord-11", "X");
+        user.setName("Old");
+        user.setCountry("AR");
+        user.setTimeZone("UTC");
+        when(userRepository.findById("user-11")).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> userService.updateProfile("user-11", new UpdateUserRequest("New", "CL", "Nowhere/Land")))
+                .isInstanceOfSatisfying(InvalidRequestException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo("INVALID_TIME_ZONE"));
+        assertThat(user.getName()).isEqualTo("Old");
+        assertThat(user.getTimeZone()).isEqualTo("UTC");
     }
 
     @Test
@@ -124,7 +170,7 @@ class UserServiceTest {
         user.setCountry("AR");
         when(userRepository.findById("user-6")).thenReturn(Optional.of(user));
 
-        assertThatThrownBy(() -> userService.completeOnboarding("user-6", new UpdateUserRequest("Other", "CL")))
+        assertThatThrownBy(() -> userService.completeOnboarding("user-6", new CompleteOnboardingRequest("Other", "CL", "UTC")))
                 .isInstanceOfSatisfying(ConflictException.class, e ->
                         assertThat(e.getErrorCode()).isEqualTo(ConflictException.ONBOARDING_ALREADY_COMPLETED));
         assertThat(user.getName()).isEqualTo("Kept");
@@ -140,9 +186,9 @@ class UserServiceTest {
         when(userRoleRepository.findActiveRoleNames("user-7")).thenReturn(Set.of("Player"));
         when(masterRepository.existsByUser_IdAndStatus("user-7", MasterRowStatus.Created)).thenReturn(false);
         when(userMapper.toDetailResponse(user, Set.of("Player"), false))
-                .thenReturn(new UserDetailResponse("user-7", "New", "CL", false, Set.of("Player"), false));
+                .thenReturn(new UserDetailResponse("user-7", "New", "CL", null, false, Set.of("Player"), false));
 
-        userService.updateProfile("user-7", new UpdateUserRequest("New", "CL"));
+        userService.updateProfile("user-7", new UpdateUserRequest("New", "CL", null));
 
         assertThat(user.getName()).isEqualTo("New");
         assertThat(user.getCountry()).isEqualTo("CL");
@@ -153,7 +199,7 @@ class UserServiceTest {
         User user = persistedUser("user-8", "discord-8", "X");
         when(userRepository.findById("user-8")).thenReturn(Optional.of(user));
 
-        assertThatThrownBy(() -> userService.updateProfile("user-8", new UpdateUserRequest("New", "CL")))
+        assertThatThrownBy(() -> userService.updateProfile("user-8", new UpdateUserRequest("New", "CL", null)))
                 .isInstanceOfSatisfying(ConflictException.class, e ->
                         assertThat(e.getErrorCode()).isEqualTo(ConflictException.ONBOARDING_PENDING));
         assertThat(user.getName()).isNull();
@@ -166,7 +212,7 @@ class UserServiceTest {
         when(userRoleRepository.findActiveRoleNames("user-5")).thenReturn(Set.of("Player"));
         when(masterRepository.existsByUser_IdAndStatus("user-5", MasterRowStatus.Created)).thenReturn(true);
         when(userMapper.toDetailResponse(user, Set.of("Player"), true))
-                .thenReturn(new UserDetailResponse("user-5", "X", null, true, Set.of("Player"), true));
+                .thenReturn(new UserDetailResponse("user-5", "X", null, null, true, Set.of("Player"), true));
 
         UserDetailResponse response = userService.getDetailResponse("user-5");
 

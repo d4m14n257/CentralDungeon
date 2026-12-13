@@ -45,6 +45,8 @@
     "InProgress": "En curso",
     "PauseRequested": "Pausa solicitada",
     "Pause": "Pausada",
+    "FinishRequested": "Finalización solicitada",
+    "CancelRequested": "Cancelación solicitada",
     "Finished": "Finalizada",
     "Canceled": "Cancelada"
   },

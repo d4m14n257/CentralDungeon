@@ -380,14 +380,15 @@ public class GameTableController {
     }
 
     /**
-     * The master closing a table that ran its course.
+     * An admin closing a table that ran its course. The Primary master asks for it with
+     * {@link #requestFinish}.
      *
      * @param id          the table
-     * @param currentUser the actor, from the token; the service checks membership
+     * @param currentUser the admin, from the token
      * @return 200 with the table, now Finished
      */
     @PostMapping("/{id}/finish")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('ADMIN','OWNER')")
     public GameTableDetailResponse finish(@PathVariable String id, @AuthenticationPrincipal CurrentUser currentUser) {
         return gameTableService.finish(id, currentUser.userId());
     }
@@ -396,9 +397,12 @@ public class GameTableController {
      * Ending a table early, with a reason on the record. The one transition with more than one valid
      * origin.
      *
-     * <p>Either the Primary or an admin may cancel, and which of the two the actor is gets resolved
-     * inside the service rather than here - a {@code @PreAuthorize} cannot see
-     * membership.
+     * <p>Either the Primary or an admin may call it, and which of the two the actor is gets resolved
+     * inside the service rather than here - a {@code @PreAuthorize} cannot see membership. An admin
+     * cancels from any cancelable status; the Primary only a table that was never public, and gets
+     * 409 {@code CANCEL_NEEDS_REVIEW} from {@code Opened}, {@code InProgress} or {@code Pause}, where
+     * {@link #requestCancel} is the way. An admin cancelling a table that was waiting on a pause, finish or
+     * cancel request also closes that request as rejected, in the same transaction.
      *
      * @param id          the table
      * @param request     the justification, required
@@ -409,7 +413,7 @@ public class GameTableController {
     @PreAuthorize("isAuthenticated()")
     public GameTableDetailResponse cancel(
             @PathVariable String id, @Valid @RequestBody ChangeTableStatusRequest request, @AuthenticationPrincipal CurrentUser currentUser) {
-        return gameTableService.cancel(id, currentUser.userId(), request);
+        return approvalService.cancelTable(id, currentUser, request);
     }
 
     /**
@@ -437,6 +441,44 @@ public class GameTableController {
             @Valid @RequestBody ChangeTableStatusRequest request,
             @AuthenticationPrincipal CurrentUser currentUser) {
         return approvalService.submitTablePause(id, request.justification(), currentUser);
+    }
+
+    /**
+     * The Primary master <em>asking</em> to finish the table. InProgress to FinishRequested, plus the
+     * request an admin will answer - one transaction, in {@code ApprovalService}.
+     *
+     * @param id          the table
+     * @param request     the justification, required - it is what the admin reads in the tray
+     * @param currentUser the actor, from the token
+     * @return 200 with the table, now FinishRequested. 403 when the actor sees the table but is not its
+     *         Primary, 409 when it is not InProgress
+     */
+    @PostMapping("/{id}/request-finish")
+    @PreAuthorize("isAuthenticated()")
+    public GameTableDetailResponse requestFinish(
+            @PathVariable String id,
+            @Valid @RequestBody ChangeTableStatusRequest request,
+            @AuthenticationPrincipal CurrentUser currentUser) {
+        return approvalService.submitTableFinish(id, request.justification(), currentUser);
+    }
+
+    /**
+     * The Primary master <em>asking</em> to cancel a public table. Opened, InProgress or Pause to
+     * CancelRequested, plus the request an admin will answer.
+     *
+     * @param id          the table
+     * @param request     the justification, required - it is what the admin reads in the tray
+     * @param currentUser the actor, from the token
+     * @return 200 with the table, now CancelRequested. 403 when the actor sees the table but is not its
+     *         Primary, 409 when it is not Opened, InProgress or Pause
+     */
+    @PostMapping("/{id}/request-cancel")
+    @PreAuthorize("isAuthenticated()")
+    public GameTableDetailResponse requestCancel(
+            @PathVariable String id,
+            @Valid @RequestBody ChangeTableStatusRequest request,
+            @AuthenticationPrincipal CurrentUser currentUser) {
+        return approvalService.submitTableCancel(id, request.justification(), currentUser);
     }
 
     /**

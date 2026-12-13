@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useNavigate } from 'react-router'
@@ -36,7 +36,8 @@ import {
 } from '@/features/tables'
 import type { CreateGameTableForm, TableScheduleEntry, WizardStep } from '@/features/tables'
 import { useMe } from '@/features/users'
-import { WEEKDAYS, browserTimeZone, formatMinutes, formatSlot, minutesOfDay, utcSlotToLocal } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { WEEKDAYS, toHourtime, formatSlot, minutesOfDay, utcSlotToLocal } from '@/lib/date'
 import { describeUploadFailures } from '@/lib/uploadFailures'
 import type { CatalogValue } from '@/types/catalog'
 import type { UploadFailure } from '@/types/file'
@@ -90,7 +91,7 @@ export function MasterTableCreatePage() {
   // `users.timezone` is not in the model, so today the browser is the only source. `lib/date.ts`
   // takes the zone as a parameter precisely so that the day a profile preference exists, this line
   // changes and nothing else.
-  const timeZone = useMemo(() => browserTimeZone(), [])
+  const timeZone = useTimeZone()
 
   const { maxPlayersCap } = useClientLimits()
   const form = useForm<CreateGameTableForm>({
@@ -181,7 +182,7 @@ export function MasterTableCreatePage() {
    */
   function claimHour(utcStartMinute: number) {
     const weekday = WEEKDAYS[Math.floor(utcStartMinute / (24 * 60))]
-    const hourtime = formatMinutes(utcStartMinute % (24 * 60))
+    const hourtime = toHourtime(utcStartMinute % (24 * 60))
     if (!weekday || schedule.some((entry) => entry.weekday === weekday && entry.hourtime.slice(0, 5) === hourtime)) {
       return
     }

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
-import { browserTimeZone, formatDateTime } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime } from '@/lib/date'
 
 import { SessionStatusBadge } from './SessionStatusBadge'
 import type { AttendanceStatus, TableSession } from '../types'
@@ -18,8 +19,8 @@ interface SessionListProps {
   sessions: SessionListItem[]
   /**
    * The zone to show them in. A parameter and not a constant: a caller can pass the
-   * one from the profile, and `browserTimeZone()` is only the default — somebody travelling has not
-   * moved their table.
+   * one from the profile, and the profile's own zone is only the default — somebody travelling has
+   * not moved their table.
    */
   timeZone?: string
 }
@@ -32,10 +33,12 @@ interface SessionListProps {
  * because a time with no zone is a date everybody reads differently.
  *
  * @param props.sessions the sessions to list
- * @param props.timeZone the zone to show them in; the browser's by default
+ * @param props.timeZone the zone to show them in; the reader's own by default
  */
-export function SessionList({ sessions, timeZone = browserTimeZone() }: SessionListProps) {
+export function SessionList({ sessions, timeZone: zoneOverride }: SessionListProps) {
   const { t, i18n } = useTranslation('tables')
+  const profileZone = useTimeZone()
+  const timeZone = zoneOverride ?? profileZone
 
   return (
     <div className="space-y-2">

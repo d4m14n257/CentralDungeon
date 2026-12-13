@@ -163,7 +163,7 @@ export function WeeklyScheduleGrid({ commitments, timeZone, pending = [], onPick
       {/* From `md` up, the grid; below it, the same week as a list by day. */}
       <div ref={viewport} className="border-border hidden max-h-[70vh] overflow-auto rounded-lg border md:block">
         {/* 42rem: seven day columns that still fit a block label, plus the hour gutter of 3.5rem. */}
-        <div className="grid min-w-[42rem] grid-cols-[3.5rem_repeat(7,1fr)]">
+        <div className="grid min-w-[44rem] grid-cols-[4.5rem_repeat(7,1fr)]">
           <span aria-hidden className="border-border bg-raised sticky top-0 z-10 border-r border-b" />
           {WEEKDAYS.map((day) => (
             <span
@@ -181,7 +181,7 @@ export function WeeklyScheduleGrid({ commitments, timeZone, pending = [], onPick
                 className="text-fg-subtle border-border flex items-start justify-end border-b pr-1.5 text-2xs tabular-nums"
                 style={{ height: PX_PER_HOUR }}
               >
-                {formatMinutes(hour * 60)}
+                {formatMinutes(hour * 60, i18n.language)}
               </div>
             ))}
           </div>
@@ -190,7 +190,7 @@ export function WeeklyScheduleGrid({ commitments, timeZone, pending = [], onPick
             <div key={day} className="border-border relative border-r last:border-r-0">
               {HOURS.map((hour) => {
                 const isTaken = taken.has(`${dayIndex}-${hour}`)
-                const label = `${weekdayName(day, i18n.language)} ${formatMinutes(hour * 60)}`
+                const label = `${weekdayName(day, i18n.language)} ${formatMinutes(hour * 60, i18n.language)}`
                 return onPickHour && !isTaken ? (
                   <button
                     key={hour}
@@ -281,7 +281,8 @@ function WeeklyScheduleDayList({ pieces }: { pieces: Piece[] }) {
                 <li key={piece.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
                   <span aria-hidden className={cn('inline-block size-3 shrink-0 rounded-sm', ROLE_CLASSES[piece.role])} />
                   <span className="shrink-0 text-sm tabular-nums">
-                    {formatMinutes(piece.startMinuteOfDay)}–{formatMinutes(piece.startMinuteOfDay + piece.durationMinutes)}
+                    {formatMinutes(piece.startMinuteOfDay, i18n.language)}–
+                    {formatMinutes(piece.startMinuteOfDay + piece.durationMinutes, i18n.language)}
                   </span>
                   <span className="text-fg-muted shrink-0 text-xs">{formatDuration(piece.durationMinutes, i18n.language)}</span>
                   {piece.href ? (

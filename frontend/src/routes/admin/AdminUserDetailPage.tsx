@@ -26,7 +26,8 @@ import {
   useUserTables,
 } from '@/features/users'
 import { useDisclosure } from '@/hooks/useDisclosure'
-import { browserTimeZone, formatDate } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDate } from '@/lib/date'
 
 /** Narrows the status the backend sent to one the tables feature knows how to badge. */
 function isTableStatus(value: string): value is GameTableStatus {
@@ -100,6 +101,7 @@ export function AdminUserDetailPage() {
   const { grantableRoles, isOwner, userId: actorId, canChangeStatus } = useUserAdminCapabilities()
   const roleDialog = useDisclosure()
   const statusDialog = useDisclosure()
+  const timeZone = useTimeZone()
 
   if (account.isPending) {
     return <Skeleton className="h-48 w-full" />
@@ -109,7 +111,6 @@ export function AdminUserDetailPage() {
   }
 
   const user = account.data
-  const timeZone = browserTimeZone()
   const facts = [
     { label: t('users.detail.discord'), value: user.discordUsername },
     { label: t('users.detail.country'), value: user.country ?? t('users.detail.notSet') },

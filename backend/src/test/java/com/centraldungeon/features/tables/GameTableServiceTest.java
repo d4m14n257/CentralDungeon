@@ -472,13 +472,15 @@ class GameTableServiceTest {
     }
 
     @Test
-    void onlyThePrimaryMasterCanFinishATable() {
+    void onlyThePrimaryMasterCanAskToFinishATable() {
         GameTable table = persistedTable("table-2b", GameTableStatus.InProgress);
         when(gameTableRepository.findByIdForUpdate("table-2b")).thenReturn(Optional.of(table));
         when(gameTableRepository.findById("table-2b")).thenReturn(Optional.of(table));
         when(masterService.isPrimaryOf("table-2b", "secondary-1")).thenReturn(false);
 
-        assertThatThrownBy(() -> gameTableService.finish("table-2b", "secondary-1")).isInstanceOf(ForbiddenActionException.class);
+        assertThatThrownBy(() -> gameTableService.markFinishRequested("table-2b", "secondary-1"))
+                .isInstanceOf(ForbiddenActionException.class);
+        assertThat(table.getStatus()).isEqualTo(GameTableStatus.InProgress);
     }
 
     @Test
@@ -754,7 +756,8 @@ class GameTableServiceTest {
         assertThat(statuses.getValue())
                 .containsExactlyInAnyOrder(
                         GameTableStatus.Opened, GameTableStatus.InProgress,
-                        GameTableStatus.PauseRequested, GameTableStatus.Pause);
+                        GameTableStatus.PauseRequested, GameTableStatus.FinishRequested,
+                        GameTableStatus.CancelRequested, GameTableStatus.Pause);
     }
 
     /** The same for the history: {@code Player} and nothing else is what closes it. */
@@ -959,6 +962,205 @@ class GameTableServiceTest {
         verify(tableStatusChangeRepository).save(change.capture());
         assertThat(change.getValue().getToStatus()).isEqualTo(GameTableStatus.InProgress);
         assertThat(change.getValue().getJustification()).isEqualTo("The table has only just started");
+    }
+
+    // ------------------------------------------------- the requested finish and cancel
+
+    /** Unlike the pause, only the Primary may ask to close the table. */
+    @Test
+    void thePrimaryAsksToFinishAndTheTableLandsInFinishRequested() {
+        GameTable table = persistedTable("table-fin-1", GameTableStatus.InProgress);
+        table.setSeekingPlayers(true);
+        when(gameTableRepository.findByIdForUpdate("table-fin-1")).thenReturn(Optional.of(table));
+        when(masterService.isPrimaryOf("table-fin-1", "primary-1")).thenReturn(true);
+        when(userService.getById("primary-1")).thenReturn(persistedUser("primary-1"));
+        when(masterService.findByGameTable("table-fin-1")).thenReturn(List.of());
+        when(anyDetailMapping()).thenReturn(detailOf("table-fin-1", "FinishRequested"));
+
+        gameTableService.markFinishRequested("table-fin-1", "primary-1");
+
+        assertThat(table.getStatus()).isEqualTo(GameTableStatus.FinishRequested);
+        assertThat(table.isSeekingPlayers()).isFalse();
+        assertThat(table.getClosedAt()).isNull();
+    }
+
+    @Test
+    void askingToFinishATableThatIsNotInProgressIs409() {
+        GameTable table = persistedTable("table-fin-2", GameTableStatus.Pause);
+        when(gameTableRepository.findByIdForUpdate("table-fin-2")).thenReturn(Optional.of(table));
+        when(masterService.isPrimaryOf("table-fin-2", "primary-1")).thenReturn(true);
+
+        assertThatThrownBy(() -> gameTableService.markFinishRequested("table-fin-2", "primary-1"))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void aCoMasterCannotAskToCancelATable() {
+        GameTable table = persistedTable("table-can-1", GameTableStatus.Opened);
+        when(gameTableRepository.findByIdForUpdate("table-can-1")).thenReturn(Optional.of(table));
+        when(gameTableRepository.findById("table-can-1")).thenReturn(Optional.of(table));
+        when(masterService.isPrimaryOf("table-can-1", "secondary-1")).thenReturn(false);
+
+        assertThatThrownBy(() -> gameTableService.markCancelRequested("table-can-1", "secondary-1"))
+                .isInstanceOf(ForbiddenActionException.class);
+        assertThat(table.getStatus()).isEqualTo(GameTableStatus.Opened);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = GameTableStatus.class, names = {"Opened", "InProgress", "Pause"})
+    void thePrimaryAsksToCancelFromEveryPublicLiveStatus(GameTableStatus from) {
+        GameTable table = persistedTable("table-can-2", from);
+        when(gameTableRepository.findByIdForUpdate("table-can-2")).thenReturn(Optional.of(table));
+        when(masterService.isPrimaryOf("table-can-2", "primary-1")).thenReturn(true);
+        when(userService.getById("primary-1")).thenReturn(persistedUser("primary-1"));
+        when(masterService.findByGameTable("table-can-2")).thenReturn(List.of());
+        when(anyDetailMapping()).thenReturn(detailOf("table-can-2", "CancelRequested"));
+
+        gameTableService.markCancelRequested("table-can-2", "primary-1");
+
+        assertThat(table.getStatus()).isEqualTo(GameTableStatus.CancelRequested);
+        ArgumentCaptor<TableStatusChange> change = ArgumentCaptor.forClass(TableStatusChange.class);
+        verify(tableStatusChangeRepository).save(change.capture());
+        assertThat(change.getValue().getFromStatus()).isEqualTo(from);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = GameTableStatus.class, names = {"Draft", "Preparation", "ChangesRequested", "PauseRequested", "CancelRequested", "Finished"})
+    void askingToCancelFromAnyOtherStatusIs409(GameTableStatus from) {
+        GameTable table = persistedTable("table-can-3", from);
+        when(gameTableRepository.findByIdForUpdate("table-can-3")).thenReturn(Optional.of(table));
+        when(masterService.isPrimaryOf("table-can-3", "primary-1")).thenReturn(true);
+
+        assertThatThrownBy(() -> gameTableService.markCancelRequested("table-can-3", "primary-1"))
+                .isInstanceOf(ConflictException.class);
+        assertThat(table.getStatus()).isEqualTo(from);
+    }
+
+    @Test
+    void approvingTheFinishClosesTheTableAndTellsEverybodyButTheAdminAndTheRequester() {
+        GameTable table = persistedTable("table-fin-3", GameTableStatus.FinishRequested);
+        when(gameTableRepository.findByIdForUpdate("table-fin-3")).thenReturn(Optional.of(table));
+        when(userService.getById("admin-1")).thenReturn(persistedUser("admin-1"));
+        when(anyDetailMapping()).thenReturn(detailOf("table-fin-3", "Finished"));
+
+        gameTableService.applyApprovedFinish("table-fin-3", "admin-1", "primary-1", "Well played");
+
+        assertThat(table.getStatus()).isEqualTo(GameTableStatus.Finished);
+        assertThat(table.getClosedAt()).isNotNull();
+        ArgumentCaptor<TableStatusChange> change = ArgumentCaptor.forClass(TableStatusChange.class);
+        verify(tableStatusChangeRepository).save(change.capture());
+        assertThat(change.getValue().getJustification()).isEqualTo("Well played");
+        verify(tableChangeNotifier).announceTransition(table, NotificationType.TableFinished, "admin-1", "primary-1");
+    }
+
+    @Test
+    void approvingTheCancellationCancelsTheTableAndSealsClosedAt() {
+        GameTable table = persistedTable("table-can-4", GameTableStatus.CancelRequested);
+        when(gameTableRepository.findByIdForUpdate("table-can-4")).thenReturn(Optional.of(table));
+        when(userService.getById("admin-1")).thenReturn(persistedUser("admin-1"));
+        when(anyDetailMapping()).thenReturn(detailOf("table-can-4", "Canceled"));
+
+        gameTableService.applyApprovedCancel("table-can-4", "admin-1", "primary-1", "Agreed");
+
+        assertThat(table.getStatus()).isEqualTo(GameTableStatus.Canceled);
+        assertThat(table.getClosedAt()).isNotNull();
+        verify(tableChangeNotifier).announceTransition(table, NotificationType.TableCanceled, "admin-1", "primary-1");
+    }
+
+    @Test
+    void approvingARequestThatIsNoLongerWaitingIs409() {
+        GameTable table = persistedTable("table-can-5", GameTableStatus.Canceled);
+        when(gameTableRepository.findByIdForUpdate("table-can-5")).thenReturn(Optional.of(table));
+
+        assertThatThrownBy(() -> gameTableService.applyApprovedCancel("table-can-5", "admin-1", "primary-1", "Agreed"))
+                .isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> gameTableService.revertRequestedCancel("table-can-5", "admin-1", "No"))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = GameTableStatus.class, names = {"Opened", "InProgress", "Pause"})
+    void rejectingTheCancellationSendsTheTableBackWhereItCameFrom(GameTableStatus origin) {
+        GameTable table = persistedTable("table-can-6", GameTableStatus.CancelRequested);
+        TableStatusChange asked = new TableStatusChange(table, origin, GameTableStatus.CancelRequested, persistedUser("primary-1"), null);
+        when(gameTableRepository.findByIdForUpdate("table-can-6")).thenReturn(Optional.of(table));
+        when(tableStatusChangeRepository.findFirstByGameTable_IdAndToStatusOrderByCreatedAtDescIdDesc(
+                        "table-can-6", GameTableStatus.CancelRequested))
+                .thenReturn(Optional.of(asked));
+        when(userService.getById("admin-1")).thenReturn(persistedUser("admin-1"));
+        when(anyDetailMapping()).thenReturn(detailOf("table-can-6", origin.name()));
+
+        gameTableService.revertRequestedCancel("table-can-6", "admin-1", "Keep playing");
+
+        assertThat(table.getStatus()).isEqualTo(origin);
+        assertThat(table.getClosedAt()).isNull();
+        ArgumentCaptor<TableStatusChange> change = ArgumentCaptor.forClass(TableStatusChange.class);
+        verify(tableStatusChangeRepository).save(change.capture());
+        assertThat(change.getValue().getFromStatus()).isEqualTo(GameTableStatus.CancelRequested);
+        assertThat(change.getValue().getToStatus()).isEqualTo(origin);
+        assertThat(change.getValue().getJustification()).isEqualTo("Keep playing");
+    }
+
+    @Test
+    void rejectingTheFinishPutsTheTableBackInProgress() {
+        GameTable table = persistedTable("table-fin-4", GameTableStatus.FinishRequested);
+        TableStatusChange asked =
+                new TableStatusChange(table, GameTableStatus.InProgress, GameTableStatus.FinishRequested, persistedUser("primary-1"), null);
+        when(gameTableRepository.findByIdForUpdate("table-fin-4")).thenReturn(Optional.of(table));
+        when(tableStatusChangeRepository.findFirstByGameTable_IdAndToStatusOrderByCreatedAtDescIdDesc(
+                        "table-fin-4", GameTableStatus.FinishRequested))
+                .thenReturn(Optional.of(asked));
+        when(userService.getById("admin-1")).thenReturn(persistedUser("admin-1"));
+        when(anyDetailMapping()).thenReturn(detailOf("table-fin-4", "InProgress"));
+
+        gameTableService.revertRequestedFinish("table-fin-4", "admin-1", "One more session");
+
+        assertThat(table.getStatus()).isEqualTo(GameTableStatus.InProgress);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = GameTableStatus.class, names = {"Opened", "InProgress", "PauseRequested", "FinishRequested", "CancelRequested", "Pause"})
+    void thePrimaryCannotCancelAPublicTableDirectly(GameTableStatus from) {
+        GameTable table = persistedTable("table-can-7", from);
+        when(gameTableRepository.findByIdForUpdate("table-can-7")).thenReturn(Optional.of(table));
+        when(masterService.isPrimaryOf("table-can-7", "primary-1")).thenReturn(true);
+        when(userService.loadAuthSnapshot("primary-1"))
+                .thenReturn(new UserAuthSnapshot("primary-1", UserStatus.Allowed, Set.of("Master")));
+
+        assertThatThrownBy(() -> gameTableService.cancel("table-can-7", "primary-1", new ChangeTableStatusRequest("motivo")))
+                .isInstanceOf(ConflictException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ConflictException.CANCEL_NEEDS_REVIEW);
+        assertThat(table.getStatus()).isEqualTo(from);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = GameTableStatus.class, names = {"Preparation", "ChangesRequested"})
+    void thePrimaryStillCancelsDirectlyATableNobodySaw(GameTableStatus from) {
+        GameTable table = persistedTable("table-can-8", from);
+        when(gameTableRepository.findByIdForUpdate("table-can-8")).thenReturn(Optional.of(table));
+        when(masterService.isPrimaryOf("table-can-8", "primary-1")).thenReturn(true);
+        when(userService.getById("primary-1")).thenReturn(persistedUser("primary-1"));
+        when(masterService.findByGameTable("table-can-8")).thenReturn(List.of());
+        when(anyDetailMapping()).thenReturn(detailOf("table-can-8", "Canceled"));
+
+        gameTableService.cancel("table-can-8", "primary-1", new ChangeTableStatusRequest("motivo"));
+
+        assertThat(table.getStatus()).isEqualTo(GameTableStatus.Canceled);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = GameTableStatus.class, names = {"Opened", "InProgress", "Pause", "PauseRequested", "FinishRequested", "CancelRequested"})
+    void anAdminCancelsDirectlyFromEveryLiveStatus(GameTableStatus from) {
+        GameTable table = persistedTable("table-can-9", from);
+        when(gameTableRepository.findByIdForUpdate("table-can-9")).thenReturn(Optional.of(table));
+        when(userService.loadAuthSnapshot("admin-1")).thenReturn(adminSnapshot("admin-1"));
+        when(userService.getById("admin-1")).thenReturn(persistedUser("admin-1"));
+        when(masterService.findByGameTable("table-can-9")).thenReturn(List.of());
+        when(anyDetailMapping()).thenReturn(detailOf("table-can-9", "Canceled"));
+
+        gameTableService.cancel("table-can-9", "admin-1", new ChangeTableStatusRequest("motivo"));
+
+        assertThat(table.getStatus()).isEqualTo(GameTableStatus.Canceled);
     }
 
     /**
@@ -1326,7 +1528,6 @@ class GameTableServiceTest {
     void finishSealsClosedAt() {
         GameTable table = persistedTable("table-close-1", GameTableStatus.InProgress);
         when(gameTableRepository.findByIdForUpdate("table-close-1")).thenReturn(Optional.of(table));
-        when(masterService.isPrimaryOf("table-close-1", "primary-1")).thenReturn(true);
         when(userService.getById("primary-1")).thenReturn(persistedUser("primary-1"));
         when(masterService.findByGameTable("table-close-1")).thenReturn(List.of());
         when(anyDetailMapping())
@@ -1341,7 +1542,7 @@ class GameTableServiceTest {
 
     @Test
     void cancelSealsClosedAtToo() {
-        GameTable table = persistedTable("table-close-2", GameTableStatus.Opened);
+        GameTable table = persistedTable("table-close-2", GameTableStatus.Preparation);
         when(gameTableRepository.findByIdForUpdate("table-close-2")).thenReturn(Optional.of(table));
         when(masterService.isPrimaryOf("table-close-2", "primary-1")).thenReturn(true);
         when(userService.getById("primary-1")).thenReturn(persistedUser("primary-1"));
@@ -1363,7 +1564,6 @@ class GameTableServiceTest {
         LocalDateTime original = LocalDateTime.of(2026, 1, 1, 12, 0);
         table.setClosedAt(original);
         when(gameTableRepository.findByIdForUpdate("table-close-3")).thenReturn(Optional.of(table));
-        when(masterService.isPrimaryOf("table-close-3", "primary-1")).thenReturn(true);
         when(userService.getById("primary-1")).thenReturn(persistedUser("primary-1"));
         when(masterService.findByGameTable("table-close-3")).thenReturn(List.of());
         when(anyDetailMapping())
@@ -1770,7 +1970,7 @@ class GameTableServiceTest {
 
     @Test
     void cancellingAnnouncesItWhoeverDidIt() {
-        GameTable own = persistedTable("table-cancel-own", GameTableStatus.Opened);
+        GameTable own = persistedTable("table-cancel-own", GameTableStatus.Preparation);
         when(gameTableRepository.findByIdForUpdate("table-cancel-own")).thenReturn(Optional.of(own));
         when(masterService.isPrimaryOf("table-cancel-own", "primary-4")).thenReturn(true);
         when(userService.getById(anyString())).thenAnswer(invocation -> persistedUser(invocation.getArgument(0)));
@@ -1793,7 +1993,6 @@ class GameTableServiceTest {
     void finishingATableAnnouncesItToTheOthersJoinedToIt() {
         GameTable table = persistedTable("table-finish", GameTableStatus.InProgress);
         when(gameTableRepository.findByIdForUpdate("table-finish")).thenReturn(Optional.of(table));
-        when(masterService.isPrimaryOf("table-finish", "primary-7")).thenReturn(true);
         when(userService.getById("primary-7")).thenReturn(persistedUser("primary-7"));
         when(anyDetailMapping()).thenReturn(detailOf("table-finish", "Finished"));
 
@@ -1918,7 +2117,6 @@ class GameTableServiceTest {
         finished.setSeekingPlayers(true);
         when(gameTableRepository.findByIdForUpdate("table-seek-8")).thenReturn(Optional.of(finished));
         when(masterService.findByGameTable("table-seek-8")).thenReturn(List.of());
-        when(masterService.isPrimaryOf("table-seek-8", "master-1")).thenReturn(true);
         gameTableService.finish("table-seek-8", "master-1");
         assertThat(finished.isSeekingPlayers()).isFalse();
 
@@ -1926,8 +2124,8 @@ class GameTableServiceTest {
         canceled.setSeekingPlayers(true);
         when(gameTableRepository.findByIdForUpdate("table-seek-9")).thenReturn(Optional.of(canceled));
         when(masterService.findByGameTable("table-seek-9")).thenReturn(List.of());
-        when(masterService.isPrimaryOf("table-seek-9", "master-1")).thenReturn(true);
-        gameTableService.cancel("table-seek-9", "master-1", new ChangeTableStatusRequest("Because"));
+        when(userService.loadAuthSnapshot("admin-1")).thenReturn(adminSnapshot("admin-1"));
+        gameTableService.cancel("table-seek-9", "admin-1", new ChangeTableStatusRequest("Because"));
         assertThat(canceled.isSeekingPlayers()).isFalse();
     }
 

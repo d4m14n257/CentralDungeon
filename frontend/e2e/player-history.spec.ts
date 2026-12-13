@@ -2,7 +2,7 @@ import { test, expect, type APIRequestContext, type Browser, type Page } from '@
 
 import { applyToTable } from './helpers/application'
 import { addScheduleSlot, chooseRequiredCatalogs, submitForReview } from './helpers/tableWizard'
-import { approveTableFromQueue } from './helpers/queue'
+import { approveTableFromQueue, approveTableRequestFromQueue } from './helpers/queue'
 import { acceptReview } from './helpers/review'
 
 /**
@@ -92,7 +92,8 @@ async function open(masterPage: Page, adminPage: Page, tableId: string, name: st
 test('a table that ends leaves the "my tables" list and lands in the history with its attendance', async ({ browser }) => {
   const tableName = `Mesa Historial E2E ${runId}`
   const playerDiscordId = `e2e-hist-player-${runId}`
-  const master = await newAuthenticatedPage(browser, `e2e-hist-master-${runId}`, true, false)
+  const masterDiscordId = `e2e-hist-master-${runId}`
+  const master = await newAuthenticatedPage(browser, masterDiscordId, true, false)
   const admin = await newAuthenticatedPage(browser, `e2e-hist-admin-${runId}`, false, true)
   const player = await newAuthenticatedPage(browser, playerDiscordId, false, false)
 
@@ -118,8 +119,14 @@ test('a table that ends leaves the "my tables" list and lands in the history wit
     await master.page.goto(`/master/tables/${tableId}`)
     await master.page.getByRole('button', { name: 'Iniciar mesa' }).click()
     await master.page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click()
-    await master.page.getByRole('button', { name: 'Finalizar mesa' }).click()
-    await master.page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click()
+    await master.page.getByRole('button', { name: 'Pedir finalizar mesa' }).click()
+    const finishDialog = master.page.getByRole('dialog')
+    await finishDialog.getByRole('textbox').fill('Se jugó hasta el final')
+    await finishDialog.getByRole('button', { name: 'Pedir finalizar mesa' }).click()
+    await acceptReview(master.page)
+    await expect(finishDialog).toBeHidden()
+    await approveTableRequestFromQueue(admin.page, 'Finalización de mesa', masterDiscordId, 'Aprobada')
+    await master.page.goto(`/master/tables/${tableId}`)
     await expect(master.page.getByText('Finalizada', { exact: true })).toBeVisible()
 
     // And now it has swapped sides, carrying what only the history shows: when it closed.

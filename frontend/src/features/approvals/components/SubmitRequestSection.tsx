@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { useDisclosure } from '@/hooks/useDisclosure'
-import { browserTimeZone, formatDate } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDate } from '@/lib/date'
 
 import { useMyRequests } from '../api/useMyRequests'
 import { PENDING_REQUESTS_QUERY } from '../requestTypes'
@@ -48,6 +49,7 @@ interface SubmitRequestSectionProps {
  */
 export function SubmitRequestSection({ type, help }: SubmitRequestSectionProps) {
   const { t, i18n } = useTranslation('admin')
+  const timeZone = useTimeZone()
   const dialog = useDisclosure()
   // Only what is still waiting, asked of the server rather than filtered out of a page here: the
   // listing carries resolved requests too, so reading page one of it would miss an old pending
@@ -67,7 +69,7 @@ export function SubmitRequestSection({ type, help }: SubmitRequestSectionProps) 
       <p className="text-fg-muted text-sm">
         {t(`requests.pending.${type}`)}{' '}
         <span className="text-fg-subtle">
-          {t('requests.pendingSince', { date: formatDate(waiting.createdAt, i18n.language, browserTimeZone()) })}
+          {t('requests.pendingSince', { date: formatDate(waiting.createdAt, i18n.language, timeZone) })}
         </span>
       </p>
     )

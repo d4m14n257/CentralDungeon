@@ -76,6 +76,12 @@ class TablesRoleMatrixIT extends AbstractRoleMatrixIT {
                 GameTable paused = w.otherTable("paused", GameTableStatus.PauseRequested);
                 w.registration(paused, w.me(), TableRegistrationStatus.Player);
                 w.remember("paused", paused.getId());
+                GameTable finishing = w.otherTable("finishing", GameTableStatus.FinishRequested);
+                w.registration(finishing, w.me(), TableRegistrationStatus.Player);
+                w.remember("finishing", finishing.getId());
+                GameTable cancelling = w.otherTable("cancelling", GameTableStatus.CancelRequested);
+                w.registration(cancelling, w.me(), TableRegistrationStatus.Player);
+                w.remember("cancelling", cancelling.getId());
                 GameTable applied = w.otherTable("applied", GameTableStatus.Opened);
                 w.registration(applied, w.me(), TableRegistrationStatus.Candidate);
                 w.remember("applied", applied.getId());
@@ -85,7 +91,8 @@ class TablesRoleMatrixIT extends AbstractRoleMatrixIT {
                 w.remember("foreign", w.otherTable("foreign", GameTableStatus.Opened).getId());
                 return MatrixRequest.path();
             }))
-                    .cell(allowed(200, (w, body) -> assertThat(body).contains(w.recall("live"), w.recall("paused"))
+                    .cell(allowed(200, (w, body) -> assertThat(body).contains(w.recall("live"), w.recall("paused"),
+                            w.recall("finishing"), w.recall("cancelling"))
                             .doesNotContain(w.recall("applied"), w.recall("over"), w.recall("foreign"))),
                             PLAYER, MASTER, ADMIN, OWNER, TABLE_PLAYER, CANDIDATE),
 
@@ -204,15 +211,30 @@ class TablesRoleMatrixIT extends AbstractRoleMatrixIT {
 
             guarded(MatrixRow.of("POST /api/v1/game-tables/{id}/finish",
                     w -> MatrixRequest.path(w.table(GameTableStatus.InProgress).getId())))
-                    .cell(denied(403), PLAYER, MASTER, ADMIN, OWNER, SECONDARY, REMOVED_SECONDARY, CANDIDATE, TABLE_PLAYER)
-                    .cell(noTable(), VETOED)
-                    .cell(allowed(200), PRIMARY),
+                    .cell(denied(403), PLAYER, MASTER, PRIMARY, SECONDARY, REMOVED_SECONDARY, CANDIDATE, TABLE_PLAYER)
+                    .cell(allowed(200), ADMIN, OWNER),
 
             guarded(MatrixRow.of("POST /api/v1/game-tables/{id}/cancel",
                     w -> MatrixRequest.path(w.table(GameTableStatus.Opened).getId()).json(JUSTIFICATION)))
                     .cell(denied(403), PLAYER, MASTER, SECONDARY, REMOVED_SECONDARY, CANDIDATE, TABLE_PLAYER)
                     .cell(noTable(), VETOED)
-                    .cell(allowed(200), ADMIN, OWNER, PRIMARY),
+                    .cell(denied(409, "CANCEL_NEEDS_REVIEW"), PRIMARY)
+                    .cell(allowed(200), ADMIN, OWNER),
+            MatrixRow.variant("table in review", "POST /api/v1/game-tables/{id}/cancel",
+                    w -> MatrixRequest.path(w.table(GameTableStatus.Preparation).getId()).json(JUSTIFICATION))
+                    .cell(allowed(200), PRIMARY),
+
+            guarded(MatrixRow.of("POST /api/v1/game-tables/{id}/request-finish",
+                    w -> MatrixRequest.path(w.table(GameTableStatus.InProgress).getId()).json(JUSTIFICATION)))
+                    .cell(denied(403), PLAYER, MASTER, ADMIN, OWNER, SECONDARY, REMOVED_SECONDARY, CANDIDATE, TABLE_PLAYER)
+                    .cell(noTable(), VETOED)
+                    .cell(allowed(200), PRIMARY),
+
+            guarded(MatrixRow.of("POST /api/v1/game-tables/{id}/request-cancel",
+                    w -> MatrixRequest.path(w.table(GameTableStatus.Opened).getId()).json(JUSTIFICATION)))
+                    .cell(denied(403), PLAYER, MASTER, ADMIN, OWNER, SECONDARY, REMOVED_SECONDARY, CANDIDATE, TABLE_PLAYER)
+                    .cell(noTable(), VETOED)
+                    .cell(allowed(200), PRIMARY),
 
             guarded(MatrixRow.of("POST /api/v1/game-tables/{id}/request-pause",
                     w -> MatrixRequest.path(w.table(GameTableStatus.InProgress).getId()).json(JUSTIFICATION)))
@@ -362,8 +384,9 @@ class TablesRoleMatrixIT extends AbstractRoleMatrixIT {
                     MatrixRow.hidden("PUT /api/v1/game-tables/{id}", w -> tablePath(w).json(w.tableJson()), noTable()),
                     MatrixRow.hidden("POST /api/v1/game-tables/{id}/submit", TablesRoleMatrixIT::tablePath, noTable()),
                     MatrixRow.hidden("POST /api/v1/game-tables/{id}/start", TablesRoleMatrixIT::tablePath, noTable()),
-                    MatrixRow.hidden("POST /api/v1/game-tables/{id}/finish", TablesRoleMatrixIT::tablePath, noTable()),
                     MatrixRow.hidden("POST /api/v1/game-tables/{id}/cancel", w -> tablePath(w).json(JUSTIFICATION), noTable()),
+                    MatrixRow.hidden("POST /api/v1/game-tables/{id}/request-finish", w -> tablePath(w).json(JUSTIFICATION), noTable()),
+                    MatrixRow.hidden("POST /api/v1/game-tables/{id}/request-cancel", w -> tablePath(w).json(JUSTIFICATION), noTable()),
                     MatrixRow.hidden("POST /api/v1/game-tables/{id}/request-pause", w -> tablePath(w).json(JUSTIFICATION), noTable()),
                     MatrixRow.hidden("DELETE /api/v1/game-tables/{id}", TablesRoleMatrixIT::tablePath, noTable()),
                     MatrixRow.hidden("POST /api/v1/game-tables/{id}/masters", w -> tablePath(w)

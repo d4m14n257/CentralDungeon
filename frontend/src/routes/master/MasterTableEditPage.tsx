@@ -37,7 +37,8 @@ import {
 } from '@/features/tables'
 import type { CreateGameTableForm, TableScheduleEntry } from '@/features/tables'
 import { useMe } from '@/features/users'
-import { WEEKDAYS, browserTimeZone, formatMinutes, minutesOfDay } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { WEEKDAYS, toHourtime, minutesOfDay } from '@/lib/date'
 import type { CatalogValue } from '@/types/catalog'
 import { useClientLimits } from '@/hooks/useClientLimits'
 import { useConfirm } from '@/hooks/useConfirm'
@@ -117,7 +118,7 @@ export function TableEditPage({ asAdmin = false }: TableEditPageProps) {
 
   // `users.timezone` is not in the model, so the browser is the only source today; `lib/date.ts`
   // takes the zone as a parameter so a profile preference would change this line and no other.
-  const timeZone = useMemo(() => browserTimeZone(), [])
+  const timeZone = useTimeZone()
   // The reader's other commitments, so rewriting an agenda is looking and not guessing. This
   // table is filtered out: it cannot clash with itself, and drawing it twice would say it did.
   const myWeek = useMySchedule()
@@ -129,7 +130,7 @@ export function TableEditPage({ asAdmin = false }: TableEditPageProps) {
   /** Adds the hour the master clicked, in UTC, unless this table already claimed it. */
   function claimHour(utcStartMinute: number) {
     const weekday = WEEKDAYS[Math.floor(utcStartMinute / (24 * 60))]
-    const hourtime = formatMinutes(utcStartMinute % (24 * 60))
+    const hourtime = toHourtime(utcStartMinute % (24 * 60))
     if (!weekday || schedule.some((entry) => entry.weekday === weekday && entry.hourtime.slice(0, 5) === hourtime)) {
       return
     }

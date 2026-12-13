@@ -94,6 +94,7 @@
       "FILE_NEEDS_CATEGORY": "Antes de publicarlo, elige qué es el archivo con «Cambiar qué es». Así los masters saben dónde encontrarlo.",
       "TASK_CLOSED": "Este pedido ya se cerró y el master no recibe más respuestas.",
       "TASK_CLOSED_NOT_EDITABLE": "Esta petición ya está cerrada y no se puede editar. Actualiza la lista para ver cómo está.",
+      "CANCEL_NEEDS_REVIEW": "Esta mesa ya es pública: para cancelarla hay que pedirlo y que un admin lo decida. Actualiza la pantalla.",
       "CAPACITY_BELOW_PLAYERS": "El cupo no puede quedar por debajo de los {{playerCount}} jugadores que ya tiene la mesa.",
       "MAX_PLAYERS_ABOVE_CAP": "El cupo no puede pasar de {{maxPlayersCap}} jugadores en esta plataforma.",
       "FILE_CATEGORY_NOT_YOURS": "Ese archivo no puede guardarse en esa categoría: no es una de las tuyas. Elige otra.",
@@ -102,8 +103,9 @@
       "FILE_ALREADY_PUBLISHED": "Este archivo ya está publicado. Actualiza la lista; para cambiar qué es, ocúltalo primero.",
       "FILE_NOT_PUBLISHED": "Este archivo no está publicado, así que no hay nada que ocultar. Actualiza la lista para ver cómo está.",
       "REQUEST_TYPE_NOT_ACCEPTED_HERE": "Ese pedido se abre desde el recurso del que trata, no desde esta pantalla.",
+      "INVALID_TIME_ZONE": "Esa zona horaria no es válida. Elige una de la lista.",
       "ONBOARDING_PENDING": "Primero completa el paso inicial para poder editar tu perfil.",
-      "ONBOARDING_ALREADY_COMPLETED": "Ya completaste el paso inicial. Tu nombre y país se editan desde tu perfil.",
+      "ONBOARDING_ALREADY_COMPLETED": "Ya completaste el paso inicial. Tu nombre, país y zona horaria se editan desde tu perfil.",
       "ACCOUNT_BLOCKED": "Tu cuenta está bloqueada. Contacta a un admin si crees que es un error.",
       "TABLE_FULL": "La mesa ya completó su cupo.",
       "RATE_LIMITED": "Hiciste demasiados intentos seguidos. Prueba de nuevo en {{retryAfterSeconds, minutes}} min."

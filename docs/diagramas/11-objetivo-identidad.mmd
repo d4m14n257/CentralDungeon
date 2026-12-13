@@ -10,6 +10,7 @@ erDiagram
         varchar name "display name, set at onboarding"
         int karma "0..10000, default 8000"
         char country "ISO 3166-1 alpha-2, set at onboarding"
+        varchar time_zone "IANA zone id, private, set at onboarding"
         varchar status "Allowed | Blocked"
         datetime created_at
         datetime updated_at
@@ -32,7 +33,7 @@ erDiagram
 
     approval_requests {
         varchar id PK
-        varchar request_type "TablePause | PlayerBan | MasterGrant | TableOpen | General"
+        varchar request_type "TablePause | TableFinish | TableCancel | PlayerBan | MasterGrant | TableOpen | General"
         varchar entity_type "polimorfico, SIN FK"
         varchar entity_id "lo valida el service"
         varchar requested_by FK

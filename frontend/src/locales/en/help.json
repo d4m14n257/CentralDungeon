@@ -63,7 +63,7 @@
     "account": {
       "title": "Your account",
       "login": "You sign in with Discord and you have to be a member of the community server. There is no separate sign-up and no password.",
-      "onboarding": "The first time, two things are asked: the name to show and your country. You cannot go on until they are filled in.",
+      "onboarding": "The first time, three things are asked: the name to show, your country and your time zone, which every hour is then shown in. You cannot go on until they are filled in.",
       "theme": "From the avatar menu you switch between light and dark theme, pick the language, and sign out. The first time, the language comes from your browser; when that cannot be worked out it stays in Spanish. Whatever you pick is remembered."
     },
     "notifications": {
@@ -132,6 +132,8 @@
       "InProgress": "It has started playing.",
       "PauseRequested": "The master asked to pause it and is waiting for an answer.",
       "Pause": "It is frozen; it can be resumed.",
+      "FinishRequested": "The master asked to finish it and is waiting for an answer.",
+      "CancelRequested": "The master asked to cancel it and is waiting for an answer.",
       "Finished": "It ended the way it was meant to.",
       "Canceled": "It was cut short, with a reason on the record."
     }

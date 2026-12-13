@@ -2,7 +2,7 @@
 adr: 3
 titulo: Modelo de datos y persistencia
 estado: Vigente
-actualizada: 2026-11-24
+actualizada: 2026-12-11
 absorbe: [2, 3, 8, 9, 10, 11, 12, 22, 25, 62, 124, 182, 208]
 ---
 
@@ -52,9 +52,9 @@ absorbe: [2, 3, 8, 9, 10, 11, 12, 22, 25, 62, 124, 182, 208]
 
 ## §6 Todo timestamp se guarda en UTC y lo convierte el navegador
 
-**Decisión.** No hay columna `timezone` en `users` ni en `game_tables`. Todo timestamp —creación, borrado, agenda, horarios de sesión— se persiste en UTC, la API lo publica en ISO-8601 UTC (`arquitectura` §2.5) y el frontend lo convierte a la zona del navegador.
+**Decisión.** Todo timestamp —creación, borrado, agenda, horarios de sesión— se persiste en UTC, la API lo publica en ISO-8601 UTC (`arquitectura` §2.5) y el frontend lo convierte a la zona de quien lo lee: la que eligió en su perfil —`users.time_zone`, un id IANA, `VARCHAR(64) NULL`, agregada en `V20__user_time_zone.sql` y privada de su dueño—, o la del navegador si no eligió ninguna (ADR-10 «Perfiles» §8 «La zona horaria la elige cada persona, es privada, y con ella ve todas las horas»). Ningún dato guarda su propia zona: `game_tables` no tiene columna de zona, y `users.time_zone` dice cómo ve las horas una persona, nunca en qué zona está un valor.
 
-**Por qué.** La columna existía porque los timestamps se manejaban mal y se le pedía al usuario declarar su zona, en una comunidad repartida por Latinoamérica y algo de Europa. Guardar en UTC y convertir en el cliente resuelve el problema de raíz, no obliga a configurar nada y sigue siendo correcto si la persona viaja o se muda.
+**Por qué.** La columna existía porque los timestamps se manejaban mal y se le pedía al usuario declarar su zona, en una comunidad repartida por Latinoamérica y algo de Europa. Guardar en UTC y convertir en el cliente resuelve el problema de raíz. La zona volvió al perfil el 2026-12-11 solo como preferencia de presentación, porque la del navegador falla con una VPN (ADR-10 §8); los datos no cambian de forma.
 
 *Antes: #22.*
 

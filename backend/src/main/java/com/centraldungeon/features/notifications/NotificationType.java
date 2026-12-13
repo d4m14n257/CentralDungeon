@@ -114,6 +114,13 @@ public enum NotificationType {
     TableCanceledByAdmin,
 
     /**
+     * To a master of the table: an admin finished it, and the master is not the admin. It covers a direct
+     * finish and the approval of a finish the Primary asked for; the master who asked hears it as
+     * {@link #ApprovalRequestApproved} instead. The players hear it as {@link #TableFinished}.
+     */
+    TableFinishedByAdmin,
+
+    /**
      * To everybody joined to the table - its live masters and its accepted players - except whoever
      * paused it: the table was paused. A master receives {@link #TablePausedByAdmin}
      * instead when the one who paused it was an admin who does not run the table. The reason lives in
@@ -136,8 +143,8 @@ public enum NotificationType {
     TableCanceled,
 
     /**
-     * To everybody joined to the table except its Primary, who finished it: the run is over.
-     * Only the Primary finishes a table, so there is no by-admin variant.
+     * To everybody joined to the table except whoever finished it: the run is over. A master receives
+     * {@link #TableFinishedByAdmin} instead when an admin who does not run the table finished it.
      */
     TableFinished,
 

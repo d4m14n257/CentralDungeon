@@ -7,7 +7,8 @@ import { ErrorState } from '@/components/ErrorState'
 import { IconAction } from '@/components/IconAction'
 import { RichTextView } from '@/components/RichTextView'
 import { Skeleton } from '@/components/ui/skeleton'
-import { browserTimeZone, formatDateTime } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime } from '@/lib/date'
 
 import { useTaskSubmissions } from '../api/useTaskSubmissions'
 import type { SubmittedFile } from '../types'
@@ -49,7 +50,7 @@ export function TaskSubmissionsPanel({ taskId, renderFiles, onOpenPerson }: Task
   const { t, i18n } = useTranslation('tasks')
   // isLoadingError, not isError: a failed background refetch must not replace data already on screen with an error.
   const { data, isPending, isLoadingError, refetch } = useTaskSubmissions(taskId)
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
 
   if (isPending) {
     return <Skeleton className="h-24 w-full" />

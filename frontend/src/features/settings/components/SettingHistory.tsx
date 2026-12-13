@@ -4,7 +4,8 @@ import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
 import { ForbiddenState } from '@/components/ForbiddenState'
 import { Skeleton } from '@/components/ui/skeleton'
-import { browserTimeZone, formatDateTime } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime } from '@/lib/date'
 import { ApiError } from '@/types/api'
 
 import { useSettingHistory } from '../api/useSettingHistory'
@@ -27,7 +28,7 @@ import type { SettingKey } from '../types'
  */
 export function SettingHistory({ settingKey }: { settingKey: SettingKey }) {
   const { t, i18n } = useTranslation('admin')
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
   const history = useSettingHistory(settingKey)
 
   if (history.error instanceof ApiError && history.error.status === 403) {

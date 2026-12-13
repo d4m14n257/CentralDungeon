@@ -21,6 +21,8 @@ export type GameTableStatus =
   | 'InProgress'
   | 'PauseRequested'
   | 'Pause'
+  | 'FinishRequested'
+  | 'CancelRequested'
   | 'Finished'
   | 'Canceled'
 

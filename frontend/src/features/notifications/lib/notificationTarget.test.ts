@@ -179,9 +179,12 @@ describe('notificationTarget', () => {
   })
 
   /** The admin's reason is in the status history and not in the notification. */
-  it.each(['TablePausedByAdmin', 'TableCanceledByAdmin'] as const)('sends %s to the history tab, where the reason is', (type) => {
-    expect(notificationTarget(notification({ notificationType: type }))).toBe(masterTableHistoryPath('t1'))
-  })
+  it.each(['TablePausedByAdmin', 'TableCanceledByAdmin', 'TableFinishedByAdmin'] as const)(
+    'sends %s to the history tab, where the reason is',
+    (type) => {
+      expect(notificationTarget(notification({ notificationType: type }))).toBe(masterTableHistoryPath('t1'))
+    },
+  )
 
   it('opens nothing for a table an admin removed, which has nothing left to open', () => {
     const removed = notification({ notificationType: 'TableDeletedByAdmin', relatedEntityType: null, relatedEntityId: null })

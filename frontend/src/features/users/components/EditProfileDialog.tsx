@@ -7,7 +7,9 @@ import { FormDialog } from '@/components/FormDialog'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 import { useConfirm } from '@/hooks/useConfirm'
+import { browserTimeZone } from '@/lib/date'
 
+import { useMe } from '../api/useMe'
 import { useUpdateProfile } from '../api/useUpdateProfile'
 import { completeOnboardingSchema, type CompleteOnboardingForm } from '../schemas'
 import type { Profile } from '../types'
@@ -21,10 +23,10 @@ interface EditProfileDialogProps {
 }
 
 /**
- * Edits the reader's own display name and country, with the same fields the onboarding
+ * Edits the reader's own display name, country and time zone, with the same fields the onboarding
  * step asks for. The dialog owns its form and its mutation.
  *
- * @param props.profile      the current name and country
+ * @param props.profile      the current name and country; the zone is read from the session's account
  * @param props.open         whether the dialog is showing
  * @param props.onOpenChange called when it is dismissed
  */
@@ -32,13 +34,16 @@ export function EditProfileDialog({ profile, open, onOpenChange }: EditProfileDi
   const { t } = useTranslation('users')
   const confirm = useConfirm()
   const updateProfile = useUpdateProfile()
+  const timeZone = useMe().data?.timeZone ?? null
+  // A person with no zone yet is shown the browser's, as a suggestion that saving makes theirs.
+  const current = { name: profile.name ?? '', country: profile.country ?? '', timeZone: timeZone ?? browserTimeZone() }
   const form = useForm<CompleteOnboardingForm>({
     resolver: zodResolver(completeOnboardingSchema),
-    defaultValues: { name: profile.name ?? '', country: profile.country ?? '' },
+    defaultValues: current,
   })
 
   function handleOpenChange(next: boolean) {
-    if (!next) form.reset({ name: profile.name ?? '', country: profile.country ?? '' })
+    if (!next) form.reset(current)
     onOpenChange(next)
   }
 
@@ -69,7 +74,7 @@ export function EditProfileDialog({ profile, open, onOpenChange }: EditProfileDi
     >
       <Form {...form}>
         <form onSubmit={(event) => void form.handleSubmit(onSubmit)(event)} className="space-y-4">
-          <ProfileFields form={form} />
+          <ProfileFields form={form} timeZonePicked={timeZone !== null} />
           <Button type="submit" disabled={updateProfile.isPending} className="w-full">
             {t('profile.save')}
           </Button>

@@ -41,7 +41,7 @@ Los cuatro de navegación (ADR-01 §10) tienen **un nodo por ruta del router** y
 
 | Diagrama | Qué cubre |
 |---|---|
-| [`05-ciclo-mesa.mmd`](05-ciclo-mesa.mmd) | Máquina de estados de la mesa, con `ChangesRequested` y `PauseRequested`. |
+| [`05-ciclo-mesa.mmd`](05-ciclo-mesa.mmd) | Máquina de estados de la mesa, con `ChangesRequested`, `PauseRequested`, `FinishRequested` y `CancelRequested`. |
 | [`06-ciclo-solicitud.mmd`](06-ciclo-solicitud.mmd) | Ciclo de una postulación: N por mesa, una activa, veto acotado. |
 | [`07-ciclo-comentario.mmd`](07-ciclo-comentario.mmd) | Borrador → confirmado al cerrar la mesa → moderación → karma. |
 

@@ -8,7 +8,8 @@ import { LoadMore } from '@/components/LoadMore'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/components/PageHeader'
 import { tableDetailPath } from '@/config/paths'
-import { browserTimeZone, formatDate } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDate } from '@/lib/date'
 import { TableStatusBadge, useTableHistory } from '@/features/tables'
 
 /**
@@ -23,6 +24,7 @@ import { TableStatusBadge, useTableHistory } from '@/features/tables'
  */
 export function PlayerHistoryPage() {
   const { t, i18n } = useTranslation('tables')
+  const timeZone = useTimeZone()
   // isLoadingError, not isError: a background refetch that fails must not hide a list that already
   // loaded.
   const { data, isPending, isLoadingError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useTableHistory()
@@ -60,7 +62,7 @@ export function PlayerHistoryPage() {
                     <p className="text-fg-subtle text-xs">
                       {/* The date goes through lib/date.ts: locale and zone are parameters, never
                           constants. */}
-                      {t('history.closedOn', { date: formatDate(entry.closedAt, i18n.language, browserTimeZone()) })}
+                      {t('history.closedOn', { date: formatDate(entry.closedAt, i18n.language, timeZone) })}
                     </p>
                   )}
                 </div>

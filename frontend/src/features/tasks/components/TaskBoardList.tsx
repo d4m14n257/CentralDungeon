@@ -6,7 +6,8 @@ import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { EmptyState } from '@/components/EmptyState'
 import { IconAction } from '@/components/IconAction'
 import { RichTextView } from '@/components/RichTextView'
-import { browserTimeZone, formatDateTime } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime } from '@/lib/date'
 
 import { TaskAudienceBadge } from './TaskAudienceBadge'
 import { TaskStatusBadge } from './TaskStatusBadge'
@@ -59,7 +60,7 @@ export interface TaskBoardListProps {
  */
 export function TaskBoardList({ tasks, onEdit, onClose, isBusy, renderFiles, onOpenPerson }: TaskBoardListProps) {
   const { t, i18n } = useTranslation('tasks')
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
 
   return (
     <div className="space-y-6">

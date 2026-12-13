@@ -81,10 +81,6 @@
     "startConfirmTitle": "Start this table",
     "startConfirmDescription": "The table moves to in progress.",
     "startSuccess": "Table started",
-    "finish": "Finish table",
-    "finishConfirmTitle": "Finish this table",
-    "finishConfirmDescription": "The table closes as finished.",
-    "finishSuccess": "Table finished",
     "cancel": "Cancel table",
     "cancelDialogTitle": "Cancel this table",
     "cancelDialogDescription": "Say why it is being cancelled — it goes on the record.",
@@ -115,6 +111,20 @@
     "seekingIdle": "The table is not looking for players right now. You can start looking while a seat is still free.",
     "seekingHelpLink": "How looking for players works",
     "requestPauseSuccess": "Pause request sent",
+    "requestFinish": "Ask to finish table",
+    "requestFinishDialogTitle": "Ask for this table to be finished",
+    "requestFinishDialogDescription": "Say why the table is over. The admin who answers reads this, and it stays in the table’s history.",
+    "requestFinishHint": "Asking is not finishing: until an admin answers, the table is still running and the calendar still promises its dates.",
+    "requestFinishSuccess": "Finish request sent",
+    "requestFinishConfirmTitle": "Ask to finish the table?",
+    "requestFinishConfirmDescription": "An admin decides, reading your reason. Until they answer, the table carries on as it is.",
+    "requestCancel": "Ask to cancel table",
+    "requestCancelDialogTitle": "Ask for this table to be cancelled",
+    "requestCancelDialogDescription": "Say why it has to be cancelled. The admin who answers reads this, and it stays in the table’s history.",
+    "requestCancelHint": "Asking is not cancelling: until an admin answers, the table carries on as it is and its players stay in it.",
+    "requestCancelSuccess": "Cancel request sent",
+    "requestCancelConfirmTitle": "Ask to cancel the table?",
+    "requestCancelConfirmDescription": "An admin decides, reading your reason. Until they answer, the table carries on as it is.",
     "errors": {
       "PAUSE_ALREADY_REQUESTED": "A pause request for this table is already waiting on an answer. Reload the screen to see it.",
       "generic": "We could not send the request. Try again."
@@ -294,11 +304,11 @@
     },
     "Opened": {
       "title": "Open to applications",
-      "description": "It is taking applications. Start it when the first session begins."
+      "description": "It is taking applications. Start it when the first session begins. If it has to close, ask to cancel it: an admin decides."
     },
     "InProgress": {
       "title": "Being played",
-      "description": "Finish it when it ends. If it has to stop, ask for a pause: an admin decides."
+      "description": "Ask to finish it when it ends. If it has to stop, ask for a pause. An admin decides both."
     },
     "PauseRequested": {
       "title": "You asked to pause it",
@@ -306,7 +316,15 @@
     },
     "Pause": {
       "title": "Paused by an admin",
-      "description": "The table has been paused by an admin. Only an admin can resume it."
+      "description": "The table has been paused by an admin. Only an admin can resume it. If it is not coming back, ask to cancel it."
+    },
+    "FinishRequested": {
+      "title": "You asked to finish it",
+      "description": "You have asked for this table to be finished and nobody has answered yet. Until then the table is still running: the sessions stand, and they are worth playing."
+    },
+    "CancelRequested": {
+      "title": "You asked to cancel it",
+      "description": "You have asked for this table to be cancelled and nobody has answered yet. Until then the table stays as it was: its players are still in it and its dates stand."
     },
     "Finished": {
       "title": "Played to the end",

@@ -47,7 +47,7 @@ public class ProfileVisibilityService {
 
     /**
      * States a table's own master row can never be seen through. Every other status - Opened,
-     * InProgress, PauseRequested, Pause, Finished, Canceled - has been out where somebody could look
+     * InProgress, PauseRequested, FinishRequested, CancelRequested, Pause, Finished, Canceled - has been out where somebody could look
      * at it at some point, which is the premise {@link #isLinkStillOpen} builds on. {@code Deleted} is
      * here for the same reason it is everywhere else: a soft-deleted table is gone for everyone.
      */

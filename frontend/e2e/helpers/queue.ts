@@ -78,3 +78,27 @@ export async function requestChangesFromQueue(page: Page, name: string, justific
   await acceptReview(page)
   await expect(dialog).toBeHidden()
 }
+
+/**
+ * Approves a master's request about a table (finish, cancel, pause) from the shared tray.
+ *
+ * **The row is found by its kind and its requester**, not by the table's name: a request row names the
+ * kind of request and who asked, and the tray is shared with whatever else is waiting in the database.
+ *
+ * @param page          the admin's page
+ * @param kindLabel     the request's kind as the tray writes it, such as `Finalización de mesa`
+ * @param requesterName who asked - the master's handle
+ * @param note          the admin's answer, required
+ */
+export async function approveTableRequestFromQueue(page: Page, kindLabel: string, requesterName: string, note: string) {
+  await page.goto('/admin/queue')
+  const row = queueRow(page, kindLabel).filter({ hasText: requesterName })
+  await expect(row).toBeVisible()
+  await row.getByRole('button', { name: 'Aprobar' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('textbox').fill(note)
+  await dialog.getByRole('button', { name: 'Aprobar' }).click()
+  await acceptReview(page)
+  await expect(dialog).toBeHidden()
+  await expect(row).toBeHidden()
+}

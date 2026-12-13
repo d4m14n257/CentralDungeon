@@ -1,10 +1,10 @@
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { masterTableDetailPath, masterTableEditPath, masterTableSessionsPath, masterTableTasksPath } from '@/config/paths'
-import { browserTimeZone, formatDateTime } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime } from '@/lib/date'
 
 import type { MasterWorkItem, MasterWorkItemKind } from '../types'
 
@@ -39,7 +39,7 @@ export function MasterWorkItemList({ items }: MasterWorkItemListProps) {
   // The model has no `users.timezone`, so the browser is the only source today; `lib/date.ts`
   // takes the zone as a parameter precisely so a profile preference would change this line and no
   // other.
-  const timeZone = useMemo(() => browserTimeZone(), [])
+  const timeZone = useTimeZone()
 
   return (
     <ul className="list-divided">

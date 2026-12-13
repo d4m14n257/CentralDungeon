@@ -177,6 +177,14 @@ public final class ConflictException extends ApiException {
     public static final String PAUSE_ALREADY_REQUESTED = "PAUSE_ALREADY_REQUESTED";
 
     /**
+     * A master cancelling directly a table that is already public.
+     *
+     * <p>Only an admin can close a public table on the spot; its Primary has to ask for it, with
+     * {@code request-cancel}, and wait for the answer.
+     */
+    public static final String CANCEL_NEEDS_REVIEW = "CANCEL_NEEDS_REVIEW";
+
+    /**
      * An admin lowered a table's capacity below the players it already has.
      *
      * <p>Only an admin can get here: the master rewrites a table before anybody plays at it, so there

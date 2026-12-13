@@ -22,6 +22,7 @@ import com.centraldungeon.common.exception.NotFoundException;
 import com.centraldungeon.common.security.CurrentUser;
 import com.centraldungeon.features.notifications.NotificationService;
 import com.centraldungeon.features.notifications.NotificationType;
+import com.centraldungeon.features.tables.dto.ChangeTableStatusRequest;
 import com.centraldungeon.features.users.PlatformRole;
 import com.centraldungeon.features.users.User;
 import com.centraldungeon.features.users.UserRepository;
@@ -702,6 +703,112 @@ class ApprovalServiceTest {
         service().reject("req-1", NOTE, ADMIN);
 
         verify(gameTableService).revertRequestedPause("table-1", "admin-1", NOTE);
+    }
+
+    /** Approving a finish or a cancellation closes the table through the {@code GameTableService}. */
+    @Test
+    void approvingAFinishOrACancellationClosesTheTableThroughTheGameTableService() {
+        ApprovalRequest finish = pendingAbout(ApprovalRequestType.TableFinish, "table-1");
+        resolvable(finish);
+        service().approve("req-1", NOTE, ADMIN);
+        verify(gameTableService).applyApprovedFinish("table-1", "admin-1", "user-1", NOTE);
+
+        ApprovalRequest cancel = pendingAbout(ApprovalRequestType.TableCancel, "table-2");
+        resolvable(cancel);
+        service().approve("req-1", NOTE, ADMIN);
+        verify(gameTableService).applyApprovedCancel("table-2", "admin-1", "user-1", NOTE);
+    }
+
+    /** Rejecting either one sends the table back to where it was, which only the {@code GameTableService} knows. */
+    @Test
+    void rejectingAFinishOrACancellationPutsTheTableBack() {
+        ApprovalRequest finish = pendingAbout(ApprovalRequestType.TableFinish, "table-1");
+        resolvable(finish);
+        service().reject("req-1", NOTE, ADMIN);
+        verify(gameTableService).revertRequestedFinish("table-1", "admin-1", NOTE);
+
+        ApprovalRequest cancel = pendingAbout(ApprovalRequestType.TableCancel, "table-2");
+        resolvable(cancel);
+        service().reject("req-1", NOTE, ADMIN);
+        verify(gameTableService).revertRequestedCancel("table-2", "admin-1", NOTE);
+    }
+
+    /**
+     * An admin cancelling over a waiting request closes it as rejected, with the cancellation's reason and the
+     * admin as resolver, and tells its requester - but never sends the table back, because it ends Canceled.
+     */
+    @Test
+    void anAdminCancellingATableRejectsItsPendingRequestWithoutPuttingTheTableBack() {
+        ApprovalRequest request = pendingAbout(ApprovalRequestType.TablePause, "table-1");
+        resolvable(request);
+        when(approvalRequestRepository.findIdsByEntityAndTypes(eq("table-1"), any(), eq(ApprovalStatus.Pending)))
+                .thenReturn(List.of("req-1"));
+        ChangeTableStatusRequest cancellation = new ChangeTableStatusRequest(NOTE);
+
+        service().cancelTable("table-1", ADMIN, cancellation);
+
+        assertThat(request.getStatus()).isEqualTo(ApprovalStatus.Rejected);
+        assertThat(request.getResolutionNote()).isEqualTo(NOTE);
+        InOrder order = inOrder(approvalRequestRepository, gameTableService, notificationService);
+        order.verify(approvalRequestRepository).lockById("req-1");
+        order.verify(gameTableService).cancel("table-1", "admin-1", cancellation);
+        verify(notificationService).notifyApprovalResolved(
+                "user-1", NotificationType.ApprovalRequestRejected, "game_table", "table-1", null);
+        verify(gameTableService, never()).revertRequestedPause(anyString(), anyString(), anyString());
+        verify(gameTableService, never()).revertRequestedFinish(anyString(), anyString(), anyString());
+        verify(gameTableService, never()).revertRequestedCancel(anyString(), anyString(), anyString());
+    }
+
+    /** A table nobody was asking about is cancelled as before: no request is touched and nobody is told twice. */
+    @Test
+    void anAdminCancellingATableWithNothingPendingJustCancelsIt() {
+        ChangeTableStatusRequest cancellation = new ChangeTableStatusRequest(NOTE);
+
+        service().cancelTable("table-1", ADMIN, cancellation);
+
+        verify(gameTableService).cancel("table-1", "admin-1", cancellation);
+        verify(approvalRequestRepository, never()).lockById(anyString());
+        verifyNoInteractions(notificationService);
+    }
+
+    /** A master who is not an admin cannot cancel those statuses, so nothing of the request is read or written. */
+    @Test
+    void aNonAdminCancellingGoesStraightToTheTable() {
+        CurrentUser master = new CurrentUser("master-1", Set.of("Master"));
+        ChangeTableStatusRequest cancellation = new ChangeTableStatusRequest(NOTE);
+
+        service().cancelTable("table-1", master, cancellation);
+
+        verify(gameTableService).cancel("table-1", "master-1", cancellation);
+        verifyNoInteractions(approvalRequestRepository);
+    }
+
+    /** Asking moves the table first, which is also the lock, and writes the request about that table. */
+    @Test
+    void askingToFinishOrCancelMovesTheTableAndOpensARequestAboutIt() {
+        allowedRequester();
+        when(entityResolver.exists(ApprovalEntityResolver.GAME_TABLE, "table-1")).thenReturn(true);
+        when(approvalRequestRepository.save(any(ApprovalRequest.class))).thenAnswer(call -> call.getArgument(0));
+
+        service().submitTableFinish("table-1", WHY, REQUESTER);
+        service().submitTableCancel("table-1", WHY, REQUESTER);
+
+        InOrder order = inOrder(gameTableService, approvalRequestRepository);
+        order.verify(gameTableService).markFinishRequested("table-1", "user-1");
+        order.verify(approvalRequestRepository).save(any(ApprovalRequest.class));
+        order.verify(gameTableService).markCancelRequested("table-1", "user-1");
+        order.verify(approvalRequestRepository).save(any(ApprovalRequest.class));
+    }
+
+    /** The generic endpoint cannot open the two new types either. */
+    @Test
+    void theGenericEndpointDoesNotOpenFinishOrCancelRequests() {
+        allowedRequester();
+
+        assertThatThrownBy(() -> service().submit(ApprovalRequestType.TableFinish, WHY, null, REQUESTER))
+                .isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> service().submit(ApprovalRequestType.TableCancel, WHY, null, REQUESTER))
+                .isInstanceOf(InvalidRequestException.class);
     }
 
     /** The older types still have no effect when rejected: that is what a rejection normally is. */

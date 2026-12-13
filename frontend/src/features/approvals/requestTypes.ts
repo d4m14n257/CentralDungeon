@@ -19,6 +19,8 @@ export const APPROVAL_REQUEST_TYPES = [
   'TableOpen',
   'General',
   'TablePause',
+  'TableFinish',
+  'TableCancel',
   'PlayerBan',
 ] as const satisfies readonly ApprovalRequestType[]
 

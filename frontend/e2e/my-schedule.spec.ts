@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Browser } from '@playwright/test'
 
-import { addScheduleSlot, chooseRequiredCatalogs, submitForReview } from './helpers/tableWizard'
+import { addScheduleSlot, chooseRequiredCatalogs, clock12, submitForReview } from './helpers/tableWizard'
 import { acceptReview } from './helpers/review'
 
 const BACKEND_URL = process.env.E2E_BACKEND_URL ?? 'http://localhost:8080'
@@ -45,7 +45,7 @@ test('a master sees the week they have committed, and takes a free hour from the
     await page.goto('/my/schedule')
     await expect(page.getByRole('heading', { name: 'Mi horario' })).toBeVisible()
     // The list underneath says when, for the blocks too small to read their own label.
-    await expect(page.getByText('Mar 20:00–23:00')).toBeVisible()
+    await expect(page.getByText(`Mar ${clock12('20:00')}–${clock12('23:00')}`)).toBeVisible()
 
     // And the block itself is a shortcut: looking at the week and going to one of its tables is one
     // errand, not two.
@@ -63,10 +63,10 @@ test('a master sees the week they have committed, and takes a free hour from the
     await chooseRequiredCatalogs(page)
     await page.getByRole('button', { name: 'Siguiente' }).click()
 
-    await expect(page.getByRole('button', { name: 'Ocupar Martes 20:00' })).toBeHidden()
+    await expect(page.getByRole('button', { name: `Ocupar Martes ${clock12('20:00')}` })).toBeHidden()
     // In the wizard the blocks lead nowhere on purpose: navigating away would throw away the form.
     await expect(page.getByRole('link', { name: `${firstName} — la diriges` })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Ocupar Jueves 21:00' }).click()
+    await page.getByRole('button', { name: `Ocupar Jueves ${clock12('21:00')}` }).click()
     // Claiming it fills the agenda, which is what lets the step be left at all.
     await page.getByRole('button', { name: 'Siguiente' }).click()
     await expect(page.getByText('Lo que le das a la mesa', { exact: false })).toBeVisible()

@@ -30,6 +30,8 @@ export const ADMIN_EDITABLE_STATUSES: readonly GameTableStatus[] = [
   'InProgress',
   'PauseRequested',
   'Pause',
+  'FinishRequested',
+  'CancelRequested',
 ]
 
 /**
@@ -53,6 +55,8 @@ export const ALL_TABLE_STATUSES = [
   'InProgress',
   'PauseRequested',
   'Pause',
+  'FinishRequested',
+  'CancelRequested',
   'Finished',
   'Canceled',
 ] as const satisfies readonly GameTableStatus[]

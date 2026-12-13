@@ -25,7 +25,8 @@ import {
   type GameTableStatus,
   type TableSession,
 } from '@/features/tables'
-import { browserTimeZone, formatDateTime, localInputToUtcIso, utcIsoToLocalInput } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime, localInputToUtcIso, utcIsoToLocalInput } from '@/lib/date'
 
 interface OutletContext {
   tableId: string
@@ -55,7 +56,7 @@ function SessionRow({
   onOpenPerson: ((userId: string) => void) | undefined
 }) {
   const { t, i18n } = useTranslation('master')
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
   const confirm = useConfirm()
 
   const updateSession = useUpdateSession(tableId)

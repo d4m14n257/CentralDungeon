@@ -13,6 +13,8 @@ describe('TableStatusBadge', () => {
     ['InProgress', 'En curso', 'bg-state-active-dot'],
     ['PauseRequested', 'Pausa solicitada', 'bg-state-pending-dot'],
     ['Pause', 'Pausada', 'bg-state-paused-dot'],
+    ['FinishRequested', 'Finalización solicitada', 'bg-state-pending-dot'],
+    ['CancelRequested', 'Cancelación solicitada', 'bg-state-pending-dot'],
     ['Finished', 'Finalizada', 'bg-state-done-dot'],
     ['Canceled', 'Cancelada', 'bg-state-canceled-dot'],
   ] as const)('renders the %s label and dot colour', (status, label, dotClass) => {

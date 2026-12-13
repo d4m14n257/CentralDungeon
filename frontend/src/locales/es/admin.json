@@ -66,6 +66,8 @@
       "TableOpen": "Mesa nueva",
       "General": "Consulta",
       "TablePause": "Pausa de mesa",
+      "TableFinish": "Finalización de mesa",
+      "TableCancel": "Cancelación de mesa",
       "PlayerBan": "Veto de jugador"
     },
     "status": {
@@ -98,6 +100,8 @@
       "TableOpen": "Al aprobar, se crea un borrador con el nombre propuesto a nombre de quien lo pidió, que pasa a dirigirlo como master principal sin recibir el rol. Lo completa y lo envía a revisión como cualquier mesa.",
       "General": "Al aprobar, el pedido queda resuelto y tu respuesta le llega a quien preguntó. No cambia nada más en la plataforma.",
       "TablePause": "Al aprobar, la mesa queda pausada: deja de prometer fechas y las sesiones pendientes se ocultan hasta que se reanude. Tu nota queda como motivo en su historial.",
+      "TableFinish": "Al aprobar, la mesa queda finalizada: se cierra como jugada hasta el final y queda como registro. Tu nota queda como motivo en su historial. Rechazar la deja en curso.",
+      "TableCancel": "Al aprobar, la mesa queda cancelada: se cierra antes de terminar, deja de prometer fechas y queda como registro. Tu nota queda como motivo en su historial. Rechazar la deja como estaba.",
       "PlayerBan": "Al aprobar, la persona queda vetada en esa mesa: deja de verla y, si jugaba, su lugar queda libre. Rechazar no cambia nada. Tu nota le llega a quien pidió el veto."
     },
     "resolutionNoteLabel": "Tu respuesta",
@@ -390,7 +394,11 @@
       "cancelDescription": "Escribe por qué se cancela. Sus masters lo leen en el historial de la mesa.",
       "cancelConfirmTitle": "¿Cancelar «{{name}}»?",
       "cancelConfirmDescription": "No se puede deshacer: la mesa se cierra para siempre, queda como registro y sus masters reciben un aviso.",
-      "cancelSuccess": "Mesa cancelada. Avisamos a sus masters."
+      "cancelSuccess": "Mesa cancelada. Avisamos a sus masters.",
+      "finish": "Finalizar mesa",
+      "finishConfirmTitle": "¿Finalizar «{{name}}»?",
+      "finishConfirmDescription": "La mesa se cierra como finalizada, queda como registro y sus masters reciben un aviso.",
+      "finishSuccess": "Mesa finalizada. Avisamos a sus masters."
     },
     "notice": {
       "Draft": {
@@ -415,11 +423,19 @@
       },
       "InProgress": {
         "title": "En curso",
-        "description": "Se está jugando. Puedes pausarla o cancelarla, siempre con el motivo; sus masters reciben un aviso."
+        "description": "Se está jugando. Puedes finalizarla, pausarla o cancelarla; sus masters reciben un aviso, y las cancelaciones llevan siempre el motivo."
       },
       "PauseRequested": {
         "title": "El master pidió pausarla",
         "description": "Ese pedido se resuelve en la bandeja."
+      },
+      "FinishRequested": {
+        "title": "El master pidió finalizarla",
+        "description": "Ese pedido se resuelve en la bandeja. Hasta que lo respondas, la mesa sigue en curso."
+      },
+      "CancelRequested": {
+        "title": "El master pidió cancelarla",
+        "description": "Ese pedido se resuelve en la bandeja. Hasta que lo respondas, la mesa sigue como estaba."
       },
       "Pause": {
         "title": "Pausada",

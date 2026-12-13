@@ -8,7 +8,8 @@ import { IconAction } from '@/components/IconAction'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useTableStatusHistory } from '@/features/tables'
 import type { MasterSummary } from '@/features/tables'
-import { browserTimeZone, formatDateTime } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime } from '@/lib/date'
 
 /**
  * A table's lifecycle history, oldest first: who moved it, where to, and why.
@@ -32,7 +33,7 @@ export function StatusTimeline({
 }) {
   const { t, i18n } = useTranslation('master')
   const { data, isPending, isLoadingError, refetch } = useTableStatusHistory(tableId)
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
 
   if (isPending) {
     return <Skeleton className="h-24 w-full" />

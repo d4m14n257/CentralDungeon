@@ -1,11 +1,11 @@
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useOutletContext } from 'react-router'
 
 import { EmptyState } from '@/components/EmptyState'
 import { Button } from '@/components/ui/button'
 import { masterTableEditPath } from '@/config/paths'
-import { browserTimeZone, formatPlainDate, formatSlot, utcSlotToLocal } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatPlainDate, formatSlot, utcSlotToLocal } from '@/lib/date'
 import { MASTER_EDITABLE_STATUSES } from '@/features/tables'
 import type { GameTableStatus, TableScheduleEntry } from '@/features/tables'
 
@@ -23,7 +23,7 @@ interface OutletContext {
 /**
  * The agenda tab of `/master/tables/:id` — the weekly shape of the table, plus when it starts, how
  * how many sessions there are. How long a session runs is a property of each slot, so it closes each
- * slot's range ("Tuesday 14:00–17:00") rather than being one figure for the whole table.
+ * slot's range ("Tuesday 2:00 PM–5:00 PM") rather than being one figure for the whole table.
  *
  * **Read-only, and shown in the reader's own time**: the agenda travels in UTC and is
  * converted once, here, through `lib/date.ts`. Editing it is the same act as editing the table —
@@ -34,7 +34,7 @@ export function MasterTableScheduleTab() {
   const { t, i18n } = useTranslation('master')
   const { tableId, status, isPrimary, schedule, startDate, totalSessions } = useOutletContext<OutletContext>()
   // `users.timezone` is not in the model, so the browser is the only source today.
-  const timeZone = useMemo(() => browserTimeZone(), [])
+  const timeZone = useTimeZone()
 
   const canEdit = isPrimary && MASTER_EDITABLE_STATUSES.includes(status)
 

@@ -2,7 +2,7 @@
 adr: 20
 titulo: Navegación, contextos y ayuda
 estado: Vigente
-actualizada: 2026-12-10
+actualizada: 2026-12-11
 absorbe: [103, 136, 167, 168, 170, 217, 219, 220, 222, 231, 269, 270]
 ---
 
@@ -54,13 +54,13 @@ absorbe: [103, 136, 167, 168, 170, 217, 219, 220, 222, 231, 269, 270]
 
 **Decisión.** Cada bloque de una tarea lleva sus **pasos numerados** —cómo se crea una mesa, cómo se acepta un candidato, cómo se asignan masters, cómo se usa el buscador— además de lo que hay que saber. Cada sección tiene un **id estable que es contrato**: cambiarlo rompe los enlaces que lo nombran. Las secciones se reparten por audiencia —lo de todos (`basics`: buscar, contextos, estados de mesa, cuenta, notificaciones) y lo de cada rol (`players`, `masters`, `admins`, con Owner adentro)—. Todo su texto sale de los JSON de idioma y no hace ninguna query salvo los límites de la plataforma (ADR-17 §4). **Toda fase que agrega funcionalidad agrega o actualiza su sección de ayuda**, y eso es parte de la definición de terminado (`plan-desarrollo.md` §6, punto 8).
 
-**Por qué.** El buscador (ADR-22 §1) y los conceptos de la comunidad —cuatro roles acumulables, una mesa con once estados, master frente a co-master— no se adivinan, y sin un lugar donde leerlos cada pantalla repetiría media explicación. Una ayuda que solo define contesta «qué es» cuando la pregunta real es «cómo se hace»: el paso numerado es lo que se sigue con la pantalla detrás. El id enlazado contesta la pregunta que se acaba de hacer en vez de obligar a buscar. Y la ayuda que se escribe «después» no se escribe: es parte de la funcionalidad.
+**Por qué.** El buscador (ADR-22 §1) y los conceptos de la comunidad —cuatro roles acumulables, una mesa con trece estados, master frente a co-master— no se adivinan, y sin un lugar donde leerlos cada pantalla repetiría media explicación. Una ayuda que solo define contesta «qué es» cuando la pregunta real es «cómo se hace»: el paso numerado es lo que se sigue con la pantalla detrás. El id enlazado contesta la pregunta que se acaba de hacer en vez de obligar a buscar. Y la ayuda que se escribe «después» no se escribe: es parte de la funcionalidad.
 
 *Antes: #168, #170.*
 
 ## §7 El perfil es de la cuenta y vive fuera de los contextos
 
-**Decisión.** El perfil propio vive en **`/profile`** y el de otra persona en **`/users/:id`**, colgados de la raíz con el header común, como `/notifications` y `/help`: son transversales (§2), de ningún contexto, no se cierran y conservan el chip de quien llega. Llega cualquier cuenta con sesión, tenga o no `Player`. El `UserMenu` manda a `/profile`. Reemplazan a `/player/profile` y `/player/users/:id`, que dejan de existir. La edición de nombre y país (ADR-10 «Perfiles» §4 «Nombre y país se piden la primera vez en un onboarding bloqueante, y después se editan en la configuración del perfil») vive en `/profile`. Qué perfil ajeno se puede ver sigue siendo de ADR-10 §1–§3: la ruta no abre nada que el backend no conteste.
+**Decisión.** El perfil propio vive en **`/profile`** y el de otra persona en **`/users/:id`**, colgados de la raíz con el header común, como `/notifications` y `/help`: son transversales (§2), de ningún contexto, no se cierran y conservan el chip de quien llega. Llega cualquier cuenta con sesión, tenga o no `Player`. El `UserMenu` manda a `/profile`. Reemplazan a `/player/profile` y `/player/users/:id`, que dejan de existir. La edición de nombre, país y zona horaria (ADR-10 «Perfiles» §4 «Nombre, país y zona horaria se piden la primera vez en un onboarding bloqueante, y después se editan en la configuración del perfil») vive en `/profile`. Qué perfil ajeno se puede ver sigue siendo de ADR-10 §1–§3: la ruta no abre nada que el backend no conteste.
 
 **Por qué.** El perfil es de la cuenta, no de un rol. Bajo `/player/*`, una cuenta sin `Player` —un admin puro, un master sin `Player`— no llegaba a ninguno de los dos: el `UserMenu` le ofrecía su perfil y §2 la rebotaba a su home, y el perfil ajeno que el detalle público enlaza le quedaba igual de cerrado (M30 «Dónde vive el perfil», F4.1 «El mapa de la interfaz»).
 

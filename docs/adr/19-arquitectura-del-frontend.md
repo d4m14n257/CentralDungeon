@@ -2,7 +2,7 @@
 adr: 19
 titulo: Arquitectura del frontend
 estado: Vigente
-actualizada: 2026-10-21
+actualizada: 2026-12-11
 absorbe: [104, 105, 106, 108, 110, 111, 112, 113, 114, 115, 133, 150, 158, 161, 192, 243]
 ---
 
@@ -60,9 +60,9 @@ absorbe: [104, 105, 106, 108, 110, 111, 112, 113, 114, 115, 133, 150, 158, 161, 
 
 ## §7 Las fechas se formatean con `Intl`, y la zona y el locale entran por parámetro
 
-**Decisión.** Fechas y horas con `Intl.DateTimeFormat` nativo, en `lib/date.ts`, **sin librería de fechas**. Ninguna función de `lib/date.ts` lee una constante: locale y zona entran por parámetro. La zona sale del navegador (`browserTimeZone()`), porque el modelo no tiene `users.timezone` (ADR-03 §6); el día que exista una preferencia de perfil cambia el llamador y nada más. La suite de Vitest corre con `TZ=America/Argentina/Buenos_Aires`, fijado en `vite.config.ts`.
+**Decisión.** Fechas y horas con `Intl.DateTimeFormat` nativo, en `lib/date.ts`, **sin librería de fechas**. Ninguna función de `lib/date.ts` lee una constante: locale y zona entran por parámetro. La zona es la del perfil (`users.time_zone`, ADR-10 «Perfiles» §8 «La zona horaria la elige cada persona, es privada, y con ella ve todas las horas») y, si no hay, la del navegador (`browserTimeZone()`): lo decide el llamador, no `lib/date.ts`. Toda hora sale en reloj de 12 horas y con la abreviatura de su zona (ADR-23 «Textos e idiomas» §5 «Toda hora se escribe en reloj de 12 horas y con la abreviatura de su zona»). La suite de Vitest corre con `TZ=America/Argentina/Buenos_Aires`, fijado en `vite.config.ts`.
 
-**Por qué.** No hay aritmética de calendario: los horarios son día de semana más hora, y el backend manda ISO-8601 UTC que solo hay que mostrar; `date-fns` + `date-fns-tz` serían dos dependencias del stack fijado para un caso que no existe. El `useDate` del legacy funcionaba y su único defecto era `'es-ES'` incrustado. La zona es parámetro por testeabilidad, no porque venga de la base. Y la suite corre en una zona real y no en UTC porque buena parte del módulo es correr el día al cruzar la medianoche, y en UTC ese caso no se ejercita nunca.
+**Por qué.** No hay aritmética de calendario: los horarios son día de semana más hora, y el backend manda ISO-8601 UTC que solo hay que mostrar; `date-fns` + `date-fns-tz` serían dos dependencias del stack fijado para un caso que no existe. El `useDate` del legacy funcionaba y su único defecto era `'es-ES'` incrustado. La zona era parámetro por testeabilidad desde antes de existir la preferencia de perfil, así que sumarla cambió el llamador y no el módulo. Y la suite corre en una zona real y no en UTC porque buena parte del módulo es correr el día al cruzar la medianoche, y en UTC ese caso no se ejercita nunca.
 
 *Antes: #111, #192.*
 

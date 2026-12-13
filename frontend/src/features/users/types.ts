@@ -6,6 +6,8 @@ export interface User {
   id: string
   name: string | null
   country: string | null
+  /** The IANA zone they chose to see and enter times in; null until they have one. Private to them. */
+  timeZone: string | null
   needsOnboarding: boolean
   roles: string[]
   hasManagedTables: boolean
@@ -22,10 +24,15 @@ export interface UserSummary {
   name: string | null
 }
 
-/** What onboarding sends: the display name and country that unblock the rest of the app. */
+/**
+ * What onboarding and the profile edit send: the display name, country and time zone that unblock
+ * the rest of the app.
+ */
 export interface CompleteOnboardingInput {
   name: NonNullable<User['name']>
   country: NonNullable<User['country']>
+  /** The IANA zone every hour is shown and entered in. */
+  timeZone: string
 }
 
 /**

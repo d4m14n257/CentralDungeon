@@ -1,21 +1,30 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import '@/providers/i18n'
 import { AdminTableDecisions, hasAdminDecisions } from './AdminTableDecisions'
 
 const idle = { mutate: vi.fn(), isPending: false, error: null }
+const finishNow = vi.fn()
+const confirm = vi.fn()
 
 vi.mock('@/features/tables', () => ({
   JustifiedTableActionDialog: () => null,
   useApproveTable: () => idle,
   useRequestChanges: () => idle,
   useCancelTable: () => idle,
+  useFinishTable: () => ({ mutate: finishNow, isPending: false }),
 }))
 vi.mock('@/features/help', () => ({ HelpLink: () => null }))
-vi.mock('@/hooks/useConfirm', () => ({ useConfirm: () => vi.fn(), useConfirmOpen: () => false }))
+vi.mock('@/hooks/useConfirm', () => ({ useConfirm: () => confirm, useConfirmOpen: () => false }))
 
 describe('AdminTableDecisions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    confirm.mockResolvedValue(true)
+  })
+
   /** An admin who read the table resolves its review from it - approve, or send it back. */
   it('offers approving, asking for changes and cancelling while the table is in review', () => {
     render(
@@ -43,6 +52,29 @@ describe('AdminTableDecisions', () => {
     render(<AdminTableDecisions table={{ id: 't1', name: 'La Cripta', status: 'InProgress' }} only="destructive" />)
 
     expect(screen.queryByRole('button', { name: 'Aprobar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancelar mesa' })).toBeInTheDocument()
+  })
+
+  /** Finishing a running table is the admin's act now: a master asks for it, the admin does it outright. */
+  it('offers finishing a running table, after confirming it', async () => {
+    render(<AdminTableDecisions table={{ id: 't1', name: 'La Cripta', status: 'InProgress' }} only="safe" />)
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Finalizar mesa' }))
+
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ title: '¿Finalizar «La Cripta»?' }))
+    await waitFor(() => expect(finishNow).toHaveBeenCalled())
+  })
+
+  it('offers finishing nowhere else', () => {
+    render(<AdminTableDecisions table={{ id: 't1', name: 'La Cripta', status: 'Opened' }} only="safe" />)
+
+    expect(screen.queryByRole('button', { name: 'Finalizar mesa' })).not.toBeInTheDocument()
+  })
+
+  /** A table waiting on a master's request can still be cancelled, as with a pause request. */
+  it.each(['FinishRequested', 'CancelRequested'] as const)('keeps the direct cancel while %s waits on an answer', (status) => {
+    render(<AdminTableDecisions table={{ id: 't1', name: 'La Cripta', status }} only="destructive" />)
+
     expect(screen.getByRole('button', { name: 'Cancelar mesa' })).toBeInTheDocument()
   })
 

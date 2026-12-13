@@ -2,7 +2,7 @@
 adr: 8
 titulo: Agenda, sesiones y asistencia
 estado: Vigente
-actualizada: 2026-11-22
+actualizada: 2026-12-11
 absorbe: [26, 33, 36, 137, 178, 191, 193, 194, 195, 227, 228]
 ---
 
@@ -12,7 +12,7 @@ absorbe: [26, 33, 36, 137, 178, 191, 193, 194, 195, 227, 228]
 
 ## §1 La agenda es una semana de franjas en UTC, cada una con su duración, y se arma desde la grilla
 
-**Decisión.** La agenda de una mesa son filas de `table_schedules`: día, hora y **duración propia de cada franja** (`table_schedules.duration`; `game_tables` ya no tiene duración), así que una mesa puede correr tres horas entre semana y seis el sábado. El día es el enum propio `Weekday`, con los mismos valores `'Monday'`…`'Sunday'` que guarda la columna y la traducción a `DayOfWeek` en un método; el frontend tiene la unión de literales equivalente en `lib/date.ts`. **El día y la hora son UTC** (ADR-03 §6). En el formulario hay **una sola forma** de armar la agenda: la grilla dice **cuándo** y la lista de franjas dice **cuánto** (escrito, ADR-07 §3). Una franja sin duración no reclama intervalo. El wizard tiene además un paso propio de archivos (el cuarto de cinco), que se enganchan apenas la mesa se crea, compartidos con los jugadores por defecto.
+**Decisión.** La agenda de una mesa son filas de `table_schedules`: día, hora y **duración propia de cada franja** (`table_schedules.duration`; `game_tables` ya no tiene duración), así que una mesa puede correr tres horas entre semana y seis el sábado. El día es el enum propio `Weekday`, con los mismos valores `'Monday'`…`'Sunday'` que guarda la columna y la traducción a `DayOfWeek` en un método; el frontend tiene la unión de literales equivalente en `lib/date.ts`. **El día y la hora son UTC** (ADR-03 «Modelo de datos y persistencia» §6 «Todo timestamp se guarda en UTC y lo convierte el navegador»), y cada persona los ve en su zona: la de su perfil, o la del navegador si no eligió ninguna (ADR-10 «Perfiles» §8 «La zona horaria la elige cada persona, es privada, y con ella ve todas las horas»). En el formulario hay **una sola forma** de armar la agenda: la grilla dice **cuándo** y la lista de franjas dice **cuánto** (escrito, ADR-07 §3). Una franja sin duración no reclama intervalo. El wizard tiene además un paso propio de archivos (el cuarto de cinco), que se enganchan apenas la mesa se crea, compartidos con los jugadores por defecto.
 
 **Por qué.** La duración por franja la pidió el usuario sabiendo que era un cambio de modelo, y resultó chico: las sesiones guardan un instante, no un largo (§3), y lo único que la columna alimentaba era el choque (§2). Dos formas de cargar lo mismo dejaban al master adivinando a cuál le iba a creer la mesa. Un enum propio evita migrar los valores guardados o escribir un converter, y documenta en el tipo lo único que importa: el día es UTC, no el que dicen los jugadores. Los archivos tienen paso propio porque son una decisión propia —qué le doy a los jugadores— y plegados en la revisión serían lo que nadie mira.
 

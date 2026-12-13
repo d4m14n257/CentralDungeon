@@ -8,6 +8,9 @@ import type { GameTableDetail } from '@/features/tables'
 import { AdminTableActions, STATUSES_WITH_ADMIN_ACTIONS } from './AdminTableActions'
 import { AdminTableDecisions, hasAdminDecisions } from './AdminTableDecisions'
 
+/** The statuses a master's request holds the table in: the answer is in the tray, not here. */
+const REQUEST_PENDING_STATUSES: readonly GameTableDetail['status'][] = ['PauseRequested', 'FinishRequested', 'CancelRequested']
+
 /** What {@link AdminTableStatusNotice} takes. */
 export interface AdminTableStatusNoticeProps {
   /** The table, as its admin view loaded it. */
@@ -35,17 +38,16 @@ export function AdminTableStatusNotice({ table }: AdminTableStatusNoticeProps) {
   const navigate = useNavigate()
   const hasActions = STATUSES_WITH_ADMIN_ACTIONS.includes(table.status) || hasAdminDecisions(table.status)
 
-  const description =
-    table.status === 'PauseRequested' ? (
-      <>
-        {t('tables.notice.PauseRequested.description')}{' '}
-        <Link to={queuePath()} className="hover:text-fg underline">
-          {t('tables.detail.goToQueue')}
-        </Link>
-      </>
-    ) : (
-      t(`tables.notice.${table.status}.description`)
-    )
+  const description = REQUEST_PENDING_STATUSES.includes(table.status) ? (
+    <>
+      {t(`tables.notice.${table.status}.description`)}{' '}
+      <Link to={queuePath()} className="hover:text-fg underline">
+        {t('tables.detail.goToQueue')}
+      </Link>
+    </>
+  ) : (
+    t(`tables.notice.${table.status}.description`)
+  )
 
   const safe = (
     <>

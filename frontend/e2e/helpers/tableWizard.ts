@@ -43,11 +43,25 @@ export async function chooseRequiredCatalogs(page: Page): Promise<void> {
  * so two built on the same day would collide - which is the rule working, not a broken spec.
  *
  * @param page     the master's page, on the schedule step
- * @param hourtime the local start time, `HH:mm`, as the grid labels it
+ * @param hourtime the local start time as `HH:mm`; the grid labels it on a 12-hour clock
  * @param weekday  the day, as the grid spells it
  */
 export async function addScheduleSlot(page: Page, hourtime: string, weekday = 'Viernes'): Promise<void> {
-  await page.getByRole('button', { name: `Ocupar ${weekday} ${hourtime}` }).click()
+  await page.getByRole('button', { name: `Ocupar ${weekday} ${clock12(hourtime)}` }).click()
+}
+
+/**
+ * A 24-hour `HH:mm` the way the interface writes it in Spanish: `20:00` is `8:00 p. m.`.
+ *
+ * Specs keep thinking in 24-hour times, which is what the API and the time inputs speak, and use this
+ * only where they read a label off the screen.
+ *
+ * @param hourtime the time as `HH:mm`
+ * @returns the 12-hour clock text with `a. m.` or `p. m.`
+ */
+export function clock12(hourtime: string): string {
+  const [hours = 0, minutes = 0] = hourtime.split(':').map(Number)
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours >= 12 ? 'p. m.' : 'a. m.'}`
 }
 
 /**

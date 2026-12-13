@@ -38,6 +38,8 @@ test('a member of the server signs in with Discord and stays signed in', async (
   await page.getByLabel('Nombre a mostrar').fill(`Vecna ${runId}`)
   await page.getByRole('combobox', { name: 'País' }).click()
   await page.getByRole('option', { name: 'Argentina' }).click()
+  // The zone starts as the browser's and follows the country while nobody has picked one themselves.
+  await expect(page.getByRole('combobox', { name: 'Zona horaria' })).toContainText('Buenos Aires')
   await page.getByRole('button', { name: 'Continuar' }).click()
   await acceptReview(page)
 
@@ -49,10 +51,12 @@ test('a member of the server signs in with Discord and stays signed in', async (
   await page.goto('/onboarding')
   await expect(page).toHaveURL(/\/player$/)
 
-  // Afterwards the same two fields are edited from the profile.
+  // Afterwards the same fields are edited from the profile, the time zone included.
   await page.goto('/profile')
   await page.getByRole('button', { name: 'Editar perfil' }).click()
   await page.getByLabel('Nombre a mostrar').fill(`Vecna II ${runId}`)
+  await page.getByRole('combobox', { name: 'Zona horaria' }).click()
+  await page.getByRole('option', { name: /^Tokyo \(GMT\+9\)$/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
   await acceptReview(page)
   await expect(page.getByRole('heading', { name: `Vecna II ${runId}` })).toBeVisible()

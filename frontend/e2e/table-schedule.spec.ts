@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
 import { applyToTable } from './helpers/application'
-import { addScheduleSlot, chooseRequiredCatalogs, submitForReview } from './helpers/tableWizard'
+import { addScheduleSlot, chooseRequiredCatalogs, clock12, submitForReview } from './helpers/tableWizard'
 import { approveTableFromQueue } from './helpers/queue'
 import { acceptReview } from './helpers/review'
 import { runnableTableBody } from './helpers/tableApi'
@@ -79,7 +79,7 @@ test('a master builds a table with a real weekly agenda through the wizard', asy
     await addScheduleSlot(master.page, FRIDAY_EVENING)
 
     // The slot reads in local time and says underneath what gets stored: it is the half of the time handling that shows.
-    await expect(master.page.getByText(`Viernes ${FRIDAY_EVENING}–23:00`)).toBeVisible()
+    await expect(master.page.getByText(`Viernes ${clock12(FRIDAY_EVENING)}–${clock12('23:00')}`)).toBeVisible()
     await expect(master.page.getByText(/^En UTC:/)).toBeVisible()
 
     await master.page.getByRole('button', { name: 'Siguiente' }).click()
@@ -88,7 +88,7 @@ test('a master builds a table with a real weekly agenda through the wizard', asy
 
     // The last step is the summary: the agenda shows before anything is sent for review.
     await expect(master.page.getByRole('heading', { name: 'Revisión' })).toBeVisible()
-    await expect(master.page.getByText(new RegExp(`Viernes ${FRIDAY_EVENING}`))).toBeVisible()
+    await expect(master.page.getByText(new RegExp(`Viernes ${clock12(FRIDAY_EVENING)}`))).toBeVisible()
 
     await master.page.getByRole('button', { name: 'Crear mesa' }).click()
     await acceptReview(master.page)
@@ -120,7 +120,7 @@ test('a master cannot run two tables in the same slot, and is told which one it 
     await chooseRequiredCatalogs(master.page)
     await master.page.getByRole('button', { name: 'Siguiente' }).click()
 
-    await expect(master.page.getByRole('button', { name: `Ocupar Viernes ${FRIDAY_EVENING}` })).toBeHidden()
+    await expect(master.page.getByRole('button', { name: `Ocupar Viernes ${clock12(FRIDAY_EVENING)}` })).toBeHidden()
     // And it says which table has it, so the master knows what they are up against.
     await expect(master.page.getByTitle(new RegExp(firstName))).toBeVisible()
 
@@ -225,8 +225,8 @@ test('a master opens the Agenda tab of their table and reads its slots with star
     const page = await context.newPage()
     await page.goto(`/master/tables/${id}/schedule`)
 
-    await expect(page.getByText('Viernes 20:00–23:00')).toBeVisible()
-    await expect(page.getByText('Martes 18:30–20:30')).toBeVisible()
+    await expect(page.getByText(`Viernes ${clock12('20:00')}–${clock12('23:00')}`)).toBeVisible()
+    await expect(page.getByText(`Martes ${clock12('18:30')}–${clock12('20:30')}`)).toBeVisible()
     await expect(page.getByText('Sesiones previstas')).toBeVisible()
     await expect(page.getByText('Fecha de inicio')).toBeVisible()
     // A draft is still the master's to rewrite, so the tab links to the form.

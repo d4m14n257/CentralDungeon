@@ -95,6 +95,10 @@ const EXPLAINED_ERROR_CODES = new Set([
   // The master editing a request that was closed while the form was open: the screens never offer
   // the edit on a closed request, so this only surfaces from a stale tab or a direct call.
   'TASK_CLOSED_NOT_EDITABLE',
+  // The Primary cancelling a public table outright: it is asked for and an admin decides. The screen
+  // offers the request there, so this only surfaces when an admin approved the table while the
+  // cancel dialog was open.
+  'CANCEL_NEEDS_REVIEW',
   // Publishing a library file nobody has said what it is. The admin can fix it in one step -
   // "Change what it is" on the same row - so naming that step is the whole answer; "could not
   // complete the action" left them guessing at something the server knew exactly.
@@ -118,6 +122,9 @@ const EXPLAINED_ERROR_CODES = new Set([
   'FILE_NOT_PUBLISHED',
   // The two onboarding doors stay distinct: the screens only reach the right one, so these surface
   // when a stale tab or a direct call hits the wrong door - and then the sentence says which.
+  // A time zone the server does not know: the selector only offers known ones, so this is a stale
+  // list or a direct call.
+  'INVALID_TIME_ZONE',
   'ONBOARDING_PENDING',
   'ONBOARDING_ALREADY_COMPLETED',
   // A blocked account is sent to its own screen before any toast could matter, but the code is the

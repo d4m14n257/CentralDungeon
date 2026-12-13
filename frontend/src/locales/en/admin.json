@@ -66,6 +66,8 @@
       "TableOpen": "New table",
       "General": "Question",
       "TablePause": "Table pause",
+      "TableFinish": "Table finish",
+      "TableCancel": "Table cancellation",
       "PlayerBan": "Player ban"
     },
     "status": {
@@ -98,6 +100,8 @@
       "TableOpen": "On approval a draft with the proposed name is created for whoever asked, who runs it as its primary master without being granted the role. They fill it in and send it to review like any other table.",
       "General": "On approval the request is closed and your answer reaches whoever asked. Nothing else on the platform changes.",
       "TablePause": "On approval the table is paused: it stops promising dates and its pending sessions are hidden until it is resumed. Your note becomes the reason in its history.",
+      "TableFinish": "On approval the table is finished: it closes as played to the end and stays as a record. Your note becomes the reason in its history. Rejecting leaves it in progress.",
+      "TableCancel": "On approval the table is cancelled: it closes before its end, stops promising dates and stays as a record. Your note becomes the reason in its history. Rejecting leaves it as it was.",
       "PlayerBan": "On approval, the person is banned from that table: they stop seeing it and, if they were playing, their seat is freed. Rejecting changes nothing. Your note reaches whoever asked for the ban."
     },
     "resolutionNoteLabel": "Your answer",
@@ -390,7 +394,11 @@
       "cancelDescription": "Write why it is cancelled. Its masters read it in the table's history.",
       "cancelConfirmTitle": "Cancel “{{name}}”?",
       "cancelConfirmDescription": "This cannot be undone: the table closes for good, stays as a record and its masters are notified.",
-      "cancelSuccess": "Table cancelled. Its masters were notified."
+      "cancelSuccess": "Table cancelled. Its masters were notified.",
+      "finish": "Finish table",
+      "finishConfirmTitle": "Finish “{{name}}”?",
+      "finishConfirmDescription": "The table closes as finished, stays as a record, and its masters are notified.",
+      "finishSuccess": "Table finished. We notified its masters."
     },
     "notice": {
       "Draft": {
@@ -415,11 +423,19 @@
       },
       "InProgress": {
         "title": "In progress",
-        "description": "It is being played. You can pause it or cancel it, always with the reason; its masters are notified."
+        "description": "It is being played. You can finish it, pause it or cancel it; its masters are notified, and cancellations always carry the reason."
       },
       "PauseRequested": {
         "title": "The master asked to pause it",
         "description": "That request is resolved in the tray."
+      },
+      "FinishRequested": {
+        "title": "The master asked to finish it",
+        "description": "That request is resolved in the tray. Until you answer it, the table is still in progress."
+      },
+      "CancelRequested": {
+        "title": "The master asked to cancel it",
+        "description": "That request is resolved in the tray. Until you answer it, the table stays as it was."
       },
       "Pause": {
         "title": "Paused",

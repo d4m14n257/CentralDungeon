@@ -26,6 +26,7 @@ propia migración, y se anota acá para que este documento no mienta por omisió
 | `V17__table_open_proposed_name.sql` | **`approval_requests.proposed_table_name VARCHAR(128) NULL`**: el nombre que propone quien pide abrir una sola mesa (`TableOpen`). Solo lo llena ese tipo; aprobarlo crea un `Draft` con ese nombre, a nombre del solicitante y con él como `Primary`, sin otorgarle el rol (ADR-16 «Pedidos con aprobación y bandeja de admins» §1, ADR-06 «Roles y alcance» §4) |
 | `V18__tag_definitions.sql` | **`tags`** gana `category VARCHAR(32) NULL` —un código de `TagCategory`: `Theme`, `PlayStyle`, `ContentWarning`, `SafetyTool`, `Experience`, `Language`, `Age`, `Format`— y `description VARCHAR(500) NULL`, texto plano (ADR-12 «Catálogos» §10 «Los tags tienen categoría y definición, y son del grupo»). Las dos son del grupo: **solo las guarda el canónico** y los alias las leen de él; nulo es «sin clasificar». Clasifica los cinco tags que siembra `V3__catalog_seed.sql`: Principiantes → `Experience`; Rol y Combate → `PlayStyle`; One-shot y Homebrew → `Format` |
 | `V19__table_sections.sql` | **`game_tables`** gana cuatro secciones opcionales de texto enriquecido, `character_creation`, `what_to_expect`, `equipment` y `safety`, todas `LONGTEXT NULL`: nulo es una sección que el master no escribió. El service las sanea al guardar y al servir, como `description`; viajan juntas como `TableSections` en los requests de crear y editar y en el detalle, y editar cualquiera se notifica como un único cambio `sections` |
+| `V20__user_time_zone.sql` | **`users`** gana `time_zone VARCHAR(64) NULL`, un id de zona IANA (`America/Mexico_City`): la zona en que la persona ve las horas. Se elige en el onboarding —obligatoria en el request— y se edita con el perfil; nulo solo para quien se registró antes. **Los timestamps siguen en UTC**: la columna solo dice cómo mostrarlos. Es privada: solo la lee `GET /users/me`, ninguna respuesta sobre otra persona la lleva. El service valida contra `ZoneId.getAvailableZoneIds()` y responde `INVALID_TIME_ZONE` |
 
 ```sql
 SET NAMES utf8mb4;
@@ -40,6 +41,7 @@ CREATE TABLE users (
     karma            INT          NOT NULL DEFAULT 8000,  -- cached projection (ADR-11 §9)
     karma_updated_at DATETIME     NULL,                    -- last recalculation
     country          CHAR(2)      NULL,                    -- ISO 3166-1 alpha-2, set at onboarding (ADR-10 §4)
+    time_zone        VARCHAR(64)  NULL,                    -- IANA zone id the person sees times in (V20)
     status           VARCHAR(32)  NOT NULL DEFAULT 'Allowed',
     created_at       DATETIME     NOT NULL,
     updated_at       DATETIME     NULL,

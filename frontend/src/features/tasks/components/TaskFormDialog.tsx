@@ -13,7 +13,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { IconAction } from '@/components/IconAction'
-import { browserTimeZone, localInputToUtcIso, utcIsoToLocalInput } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { localInputToUtcIso, utcIsoToLocalInput } from '@/lib/date'
 
 import { taskFormSchema, type TaskForm } from '../schemas'
 import type { TaskDraft, TableTask, TaskAudience } from '../types'
@@ -84,7 +85,7 @@ export function TaskFormDialog({ open, onOpenChange, task, players, sessions, is
     task?.files.map((file) => ({ kind: 'existing' as const, fileId: file.fileId, name: file.name })) ?? [],
   )
   const { t } = useTranslation('tasks')
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
 
   const {
     register,

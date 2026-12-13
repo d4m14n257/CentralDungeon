@@ -2,7 +2,7 @@
 adr: 23
 titulo: Textos e idiomas
 estado: Vigente
-actualizada: 2026-11-23
+actualizada: 2026-12-13
 absorbe: [107, 117, 197, 198, 225]
 ---
 
@@ -41,3 +41,9 @@ absorbe: [107, 117, 197, 198, 225]
 **Por qué.** «Public» y «First class» se veían en inglés con la interfaz en español. Responder en el idioma del cliente desde el backend se descartó con el criterio que ya fijó §3: lo que escribió la aplicación sigue el idioma de quien lee, lo que escribió una persona queda verbatim. Ese i18n en el backend tampoco habría resuelto los tipos que agregue un admin, así que el respaldo hacía falta igual. Los otros catálogos no se tocan: `D&D 5e`, `Discord` o `Roll20` son nombres propios, y traducirlos sería el error opuesto. Comparar por etiqueta se rompe en cuanto la etiqueta se traduce.
 
 *Antes: #225.*
+
+## §5 Toda hora se escribe en reloj de 12 horas y con la abreviatura de su zona
+
+**Decisión.** Toda hora que ve una persona va en **reloj de 12 horas con su marca de mañana o tarde, en los dos idiomas**, y con la **abreviatura de la zona** en que se muestra (ADR-10 «Perfiles» §8 «La zona horaria la elige cada persona, es privada, y con ella ve todas las horas»). Lo arma `Intl.DateTimeFormat` desde `lib/date.ts` (ADR-19 «Arquitectura del frontend» §7 «Las fechas se formatean con `Intl`, y la zona y el locale entran por parámetro»), con `hour12: true` y la abreviatura de `timeZoneName: 'short'`, sin texto propio: la marca y la abreviatura las escribe `Intl` en el idioma de quien lee. En español eso da `8:00 p. m. GMT-6` y en inglés `8:00 PM CST`, para `America/Mexico_City`. **Lo que da `Intl` no se corrige**: el español no fuerza «PM» en lugar de «p. m.» ni una sigla de zona en lugar del desfase.
+
+**Por qué.** El cliente pidió las dos cosas: «falta especificar las zonas horarias, que no marque AM/PM», donde lo que faltaba era la marca (U1 «Las horas sin AM/PM y sin zona»). El reloj de 12 horas es el que se usa en México. Lo decidió el usuario el 2026-12-11, en F4.5 «La revisión mano a mano». Que el español se quede con la forma de `Intl` lo confirmó el 2026-12-13: es la forma correcta en español, y forzar siglas exigiría una tabla propia de zonas que mantener.

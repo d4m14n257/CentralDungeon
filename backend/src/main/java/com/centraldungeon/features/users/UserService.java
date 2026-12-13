@@ -1,15 +1,18 @@
 package com.centraldungeon.features.users;
 
 import com.centraldungeon.common.exception.ConflictException;
+import com.centraldungeon.common.exception.InvalidRequestException;
 import com.centraldungeon.common.exception.NotFoundException;
 import com.centraldungeon.common.model.PageResponse;
 import com.centraldungeon.common.search.SearchQuery;
 import com.centraldungeon.common.search.SearchQueryParser;
 import com.centraldungeon.features.tables.MasterRepository;
 import com.centraldungeon.features.tables.MasterRowStatus;
+import com.centraldungeon.features.users.dto.CompleteOnboardingRequest;
 import com.centraldungeon.features.users.dto.UpdateUserRequest;
 import com.centraldungeon.features.users.dto.UserDetailResponse;
 import com.centraldungeon.features.users.dto.UserSummaryResponse;
+import java.time.ZoneId;
 import org.jspecify.annotations.Nullable;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -39,6 +42,9 @@ public class UserService {
 
     /** Most people a people search ever returns, however large a page is asked for. */
     static final int MAX_SEARCH_RESULTS = 20;
+
+    /** Error code of a time zone that is not an IANA zone id. */
+    static final String INVALID_TIME_ZONE = "INVALID_TIME_ZONE";
 
     /** The only order a search is served in; the client's is ignored. */
     private static final Sort SEARCH_ORDER = Sort.by("discordUsername", "id");
@@ -200,39 +206,43 @@ public class UserService {
     }
 
     /**
-     * Fills in the display name and country that onboarding blocks on.
+     * Fills in the display name, country and time zone that onboarding blocks on.
      *
      * <p>The actor comes from the token, never from the body: this can only ever edit the caller's
      * own profile. It is not an edit: somebody who already completed onboarding is
      * refused, so the step cannot be repeated (see {@link #updateProfile} for the edit).
      *
      * @param userId  the actor, from the token
-     * @param request the name and country they chose
+     * @param request the name, country and time zone they chose
      * @return their profile afterwards, with {@code needsOnboarding} now false
      * @throws NotFoundException if the user does not exist
+     * @throws InvalidRequestException with {@code INVALID_TIME_ZONE} if the time zone is not an IANA
+     *                                 zone id
      * @throws ConflictException with {@link ConflictException#ONBOARDING_ALREADY_COMPLETED} if they
      *                           had already completed onboarding
      */
     @Transactional
-    public UserDetailResponse completeOnboarding(String userId, UpdateUserRequest request) {
+    public UserDetailResponse completeOnboarding(String userId, CompleteOnboardingRequest request) {
         User user = getById(userId);
         if (user.hasCompletedOnboarding()) {
             throw new ConflictException(
                     "Onboarding already completed by user " + userId, ConflictException.ONBOARDING_ALREADY_COMPLETED);
         }
-        return writeProfile(user, request);
+        return writeProfile(user, request.name(), request.country(), request.timeZone());
     }
 
     /**
-     * Edits the display name and country of somebody who already completed onboarding.
+     * Edits the display name, country and time zone of somebody who already completed onboarding.
      *
      * <p>Same actor rule as {@link #completeOnboarding}. It is a separate door so the first-time step
      * and the later edit cannot be confused: while onboarding is pending this is refused.
      *
      * @param userId  the actor, from the token
-     * @param request the new name and country
+     * @param request the new name and country, and the new time zone or null to keep it
      * @return their profile afterwards
      * @throws NotFoundException if the user does not exist
+     * @throws InvalidRequestException with {@code INVALID_TIME_ZONE} if a time zone is given and is
+     *                                 not an IANA zone id
      * @throws ConflictException with {@link ConflictException#ONBOARDING_PENDING} if they have not
      *                           completed onboarding yet
      */
@@ -243,12 +253,19 @@ public class UserService {
             throw new ConflictException(
                     "Onboarding still pending for user " + userId, ConflictException.ONBOARDING_PENDING);
         }
-        return writeProfile(user, request);
+        return writeProfile(user, request.name(), request.country(), request.timeZone());
     }
 
-    private UserDetailResponse writeProfile(User user, UpdateUserRequest request) {
-        user.setName(request.name());
-        user.setCountry(request.country());
+    private UserDetailResponse writeProfile(User user, String name, String country, @Nullable String timeZone) {
+        if (timeZone != null && !ZoneId.getAvailableZoneIds().contains(timeZone)) {
+            // Region ids only: offsets such as "+02:00" or "GMT+2" do not follow daylight saving.
+            throw new InvalidRequestException("Not an IANA time zone id: " + timeZone, INVALID_TIME_ZONE);
+        }
+        user.setName(name);
+        user.setCountry(country);
+        if (timeZone != null) {
+            user.setTimeZone(timeZone);
+        }
         return userMapper.toDetailResponse(
                 user,
                 userRoleRepository.findActiveRoleNames(user.getId()),

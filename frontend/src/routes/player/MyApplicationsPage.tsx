@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/components/PageHeader'
 import { tableDetailPath } from '@/config/paths'
-import { browserTimeZone, formatDate } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDate } from '@/lib/date'
 import { RegistrationStatusBadge, useMyApplications, useWithdrawApplication } from '@/features/registrations'
 import type { Registration } from '@/features/registrations'
 
@@ -25,6 +26,7 @@ import type { Registration } from '@/features/registrations'
  */
 export function MyApplicationsPage() {
   const { t, i18n } = useTranslation('registrations')
+  const timeZone = useTimeZone()
   // The page lives in the URL like every work list: reloading or sharing keeps it.
   const [searchParams, setSearchParams] = useSearchParams()
   const page = Number(searchParams.get('page') ?? '0')
@@ -80,7 +82,7 @@ export function MyApplicationsPage() {
                 <p className="text-fg-subtle text-xs">
                   {/* The date goes through lib/date.ts: locale and zone are parameters, never constants. */}
                   {t('myApplications.appliedOn', {
-                    date: formatDate(registration.createdAt, i18n.language, browserTimeZone()),
+                    date: formatDate(registration.createdAt, i18n.language, timeZone),
                   })}
                 </p>
                 {/* A rejection always has a reason. A master's own words are shown exactly as

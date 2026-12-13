@@ -23,6 +23,8 @@ const TABLE_STATUSES: GameTableStatus[] = [
   'InProgress',
   'PauseRequested',
   'Pause',
+  'FinishRequested',
+  'CancelRequested',
   'Finished',
   'Canceled',
 ]

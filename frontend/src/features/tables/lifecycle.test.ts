@@ -14,7 +14,16 @@ describe('acceptsApplications', () => {
   })
 
   it('takes none in any other status, whatever the flag says', () => {
-    for (const status of ['Draft', 'Preparation', 'PauseRequested', 'Pause', 'Finished', 'Canceled'] as const) {
+    for (const status of [
+      'Draft',
+      'Preparation',
+      'PauseRequested',
+      'Pause',
+      'FinishRequested',
+      'CancelRequested',
+      'Finished',
+      'Canceled',
+    ] as const) {
       expect(acceptsApplications({ status, seekingPlayers: true })).toBe(false)
     }
   })

@@ -41,7 +41,8 @@ import {
   type AdminFile,
   adminFileSearchFields,
 } from '@/features/files'
-import { browserTimeZone, formatDate } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDate } from '@/lib/date'
 import { ApiError } from '@/types/api'
 
 /** The name Shift-marking files for removal goes by, so only removals are batched together. */
@@ -86,7 +87,7 @@ export function AdminFilesPage() {
   const page = Number(searchParams.get('page') ?? '0')
   // Rows per page: in the URL like the page, so a link carries the view it was sent from.
   const size = adminPageSizeFrom(searchParams.get('size'))
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
 
   // The search box holds a structured value, but what travels - to the URL and to the API - is the
   // raw string of the query. Hydrating from the URL on mount is what makes a filtered view linkable,

@@ -16,9 +16,9 @@ describe('SessionList', () => {
   it('shows a UTC instant in the reader zone, not in UTC', () => {
     render(<SessionList sessions={[session({ id: 's1', sequenceNumber: 1 })]} timeZone={BUENOS_AIRES} />)
 
-    // Wednesday 01:00 UTC is Tuesday 22:00 in Buenos Aires: the day has to be the 8th, not the 9th.
+    // Wednesday 01:00 UTC is Tuesday 10:00 PM in Buenos Aires: the day has to be the 8th, not the 9th.
     expect(screen.getByText(/8 sept/)).toBeInTheDocument()
-    expect(screen.getByText(/22:00/)).toBeInTheDocument()
+    expect(screen.getByText(/10:00\s+p\.\s+m\./)).toBeInTheDocument()
   })
 
   it('names the zone it is showing, so a time is never ambiguous', () => {

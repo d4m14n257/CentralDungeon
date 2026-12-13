@@ -37,13 +37,15 @@ public class TableChangeNotifier {
 
     /** The statuses in which a table is public and has, or may have, people joined to it. */
     private static final Set<GameTableStatus> PUBLIC_STATUSES = Set.of(
-            GameTableStatus.Opened, GameTableStatus.InProgress, GameTableStatus.PauseRequested, GameTableStatus.Pause);
+            GameTableStatus.Opened, GameTableStatus.InProgress, GameTableStatus.PauseRequested,
+            GameTableStatus.FinishRequested, GameTableStatus.CancelRequested, GameTableStatus.Pause);
 
     /** The variant a master hears when an admin who does not run the table made the change. */
     private static final Map<NotificationType, NotificationType> BY_ADMIN = Map.of(
             NotificationType.TablePaused, NotificationType.TablePausedByAdmin,
             NotificationType.TableResumed, NotificationType.TableResumedByAdmin,
-            NotificationType.TableCanceled, NotificationType.TableCanceledByAdmin);
+            NotificationType.TableCanceled, NotificationType.TableCanceledByAdmin,
+            NotificationType.TableFinished, NotificationType.TableFinishedByAdmin);
 
     /** Writes the notifications. */
     private final NotificationService notificationService;

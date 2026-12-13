@@ -1,6 +1,7 @@
 package com.centraldungeon.features.approvals;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.centraldungeon.common.exception.ConflictException;
 import com.centraldungeon.common.security.CurrentUser;
@@ -18,6 +19,7 @@ import com.centraldungeon.features.tables.Master;
 import com.centraldungeon.features.tables.MasterRepository;
 import com.centraldungeon.features.tables.MasterType;
 import com.centraldungeon.features.tables.Weekday;
+import com.centraldungeon.features.tables.dto.ChangeTableStatusRequest;
 import com.centraldungeon.features.tables.dto.TableScheduleEntry;
 import com.centraldungeon.features.tables.dto.UpdateGameTableRequest;
 import com.centraldungeon.features.users.PlatformRole;
@@ -43,8 +45,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -186,6 +191,190 @@ class ApprovalServiceIT {
         gameTableService.update(draft.getId(), completeTable("La cripta"), asker.getId());
         assertThat(gameTableService.submitForReview(draft.getId(), asker.getId()).status())
                 .isEqualTo(GameTableStatus.Preparation.name());
+    }
+
+    // ------------------------------------------- the Primary asks to finish or cancel a table
+
+    /** The Primary asks, an admin approves: the table closes, and everybody else joined is told. */
+    @Test
+    void anApprovedFinishClosesTheTableAndTellsThePlayersButNotTheOneWhoAsked() {
+        User primary = person("the-primary");
+        User player = person("the-player");
+        User admin = admin("the-admin");
+        GameTable table = tableWithPrimary(primary, GameTableStatus.InProgress);
+        join(table, player);
+
+        approvalService.submitTableFinish(table.getId(), "It ran its course", asMaster(primary));
+        assertThat(statusOf(table)).isEqualTo(GameTableStatus.FinishRequested);
+        ApprovalRequest request = singleRequest(ApprovalRequestType.TableFinish);
+        assertThat(request.getEntityId()).isEqualTo(table.getId());
+
+        approvalService.approve(request.getId(), "Well played", asAdmin(admin));
+
+        GameTable closed = gameTableRepository.findById(table.getId()).orElseThrow();
+        assertThat(closed.getStatus()).isEqualTo(GameTableStatus.Finished);
+        assertThat(closed.getClosedAt()).isNotNull();
+        assertThat(notificationRepository.findAll())
+                .extracting(n -> n.getUser().getId() + ":" + n.getNotificationType())
+                .containsExactlyInAnyOrder(
+                        primary.getId() + ":" + NotificationType.ApprovalRequestApproved,
+                        player.getId() + ":" + NotificationType.TableFinished);
+    }
+
+    /** Saying no to a finish puts the table back in play, and the master hears why. */
+    @Test
+    void aRejectedFinishPutsTheTableBackInProgress() {
+        User primary = person("the-primary");
+        User admin = admin("the-admin");
+        GameTable table = tableWithPrimary(primary, GameTableStatus.InProgress);
+
+        approvalService.submitTableFinish(table.getId(), "I am tired", asMaster(primary));
+        approvalService.reject(singleRequest(ApprovalRequestType.TableFinish).getId(), "One more session", asAdmin(admin));
+
+        assertThat(statusOf(table)).isEqualTo(GameTableStatus.InProgress);
+        assertThat(gameTableRepository.findById(table.getId()).orElseThrow().getClosedAt()).isNull();
+        assertThat(notificationRepository.findAll())
+                .singleElement()
+                .satisfies(n -> assertThat(n.getNotificationType()).isEqualTo(NotificationType.ApprovalRequestRejected));
+    }
+
+    /** Approving a cancellation cancels the table from whichever status it was asked in. */
+    @Test
+    void anApprovedCancellationCancelsTheTableAndTellsThePlayers() {
+        User primary = person("the-primary");
+        User player = person("the-player");
+        User admin = admin("the-admin");
+        GameTable table = tableWithPrimary(primary, GameTableStatus.Opened);
+        join(table, player);
+
+        approvalService.submitTableCancel(table.getId(), "No time left", asMaster(primary));
+        assertThat(statusOf(table)).isEqualTo(GameTableStatus.CancelRequested);
+        approvalService.approve(singleRequest(ApprovalRequestType.TableCancel).getId(), "Understood", asAdmin(admin));
+
+        GameTable closed = gameTableRepository.findById(table.getId()).orElseThrow();
+        assertThat(closed.getStatus()).isEqualTo(GameTableStatus.Canceled);
+        assertThat(closed.getClosedAt()).isNotNull();
+        assertThat(notificationRepository.findAll())
+                .extracting(n -> n.getUser().getId() + ":" + n.getNotificationType())
+                .containsExactlyInAnyOrder(
+                        primary.getId() + ":" + NotificationType.ApprovalRequestApproved,
+                        player.getId() + ":" + NotificationType.TableCanceled);
+    }
+
+    /** A refused cancellation returns the table to the status it was asked from, whichever of the three that was. */
+    @Test
+    void aRejectedCancellationReturnsTheTableToEachOriginItWasAskedFrom() {
+        User primary = person("the-primary");
+        User admin = admin("the-admin");
+        for (GameTableStatus origin : List.of(GameTableStatus.Opened, GameTableStatus.InProgress, GameTableStatus.Pause)) {
+            GameTable table = tableWithPrimary(primary, origin);
+
+            approvalService.submitTableCancel(table.getId(), "Please", asMaster(primary));
+            ApprovalRequest request = approvalRequestRepository.findAll().stream()
+                    .filter(r -> r.getEntityId().equals(table.getId()))
+                    .findFirst()
+                    .orElseThrow();
+            approvalService.reject(request.getId(), "Not this time", asAdmin(admin));
+
+            assertThat(statusOf(table)).as("back to " + origin).isEqualTo(origin);
+        }
+    }
+
+    /** Asking twice is refused: the second one cannot start from a status the table is no longer in. */
+    @Test
+    void aTableWaitingOnAnAnswerCannotAskAgain() {
+        User primary = person("the-primary");
+        GameTable table = tableWithPrimary(primary, GameTableStatus.InProgress);
+        approvalService.submitTableFinish(table.getId(), "Done", asMaster(primary));
+
+        assertThatThrownBy(() -> approvalService.submitTableCancel(table.getId(), "Or not", asMaster(primary)))
+                .isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> approvalService.submitTableFinish(table.getId(), "Again", asMaster(primary)))
+                .isInstanceOf(ConflictException.class);
+        assertThat(approvalRequestRepository.count()).isEqualTo(1);
+    }
+
+    /**
+     * The Primary cancels a table nobody saw on their own, but a public one has to be asked for; an
+     * admin cancels it directly.
+     */
+    @Test
+    void thePrimaryNeedsReviewToCancelAPublicTableAndAnAdminDoesNot() {
+        User primary = person("the-primary");
+        User admin = admin("the-admin");
+        GameTable open = tableWithPrimary(primary, GameTableStatus.Opened);
+
+        assertThatThrownBy(() -> gameTableService.cancel(open.getId(), primary.getId(), new ChangeTableStatusRequest("No")))
+                .isInstanceOf(ConflictException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ConflictException.CANCEL_NEEDS_REVIEW);
+        assertThat(statusOf(open)).isEqualTo(GameTableStatus.Opened);
+
+        GameTable inReview = tableWithPrimary(primary, GameTableStatus.Preparation);
+        gameTableService.cancel(inReview.getId(), primary.getId(), new ChangeTableStatusRequest("Changed my mind"));
+        assertThat(statusOf(inReview)).isEqualTo(GameTableStatus.Canceled);
+
+        approvalService.cancelTable(open.getId(), asAdmin(admin), new ChangeTableStatusRequest("Cancelled by an admin"));
+        assertThat(statusOf(open)).isEqualTo(GameTableStatus.Canceled);
+    }
+
+    /**
+     * An admin cancelling a table that waits on a pause, finish or cancel request ends the table and
+     * closes that request as rejected in the same transaction: with the cancellation's reason, the admin as
+     * resolver, a notification for who asked, and out of the tray.
+     */
+    @ParameterizedTest
+    @EnumSource(value = ApprovalRequestType.class, names = {"TablePause", "TableFinish", "TableCancel"})
+    void anAdminCancellingATableWaitingOnARequestRejectsThatRequest(ApprovalRequestType type) {
+        User primary = person("the-primary");
+        User player = person("the-player");
+        User admin = admin("the-admin");
+        GameTable table = tableWithPrimary(primary, type == ApprovalRequestType.TableCancel ? GameTableStatus.Opened : GameTableStatus.InProgress);
+        join(table, player);
+        switch (type) {
+            case TablePause -> approvalService.submitTablePause(table.getId(), "Need a break", asMaster(primary));
+            case TableFinish -> approvalService.submitTableFinish(table.getId(), "It ran its course", asMaster(primary));
+            default -> approvalService.submitTableCancel(table.getId(), "No time left", asMaster(primary));
+        }
+        ApprovalRequest request = singleRequest(type);
+        assertThat(approvalRequestRepository.findQueueItems(ApprovalStatus.Pending, admin.getId(), PageRequest.of(0, 10)))
+                .extracting(ApprovalRequest::getId)
+                .containsExactly(request.getId());
+
+        approvalService.cancelTable(table.getId(), asAdmin(admin), new ChangeTableStatusRequest("Breaks the rules"));
+
+        GameTable canceled = gameTableRepository.findById(table.getId()).orElseThrow();
+        assertThat(canceled.getStatus()).as("the rejection does not send the table back").isEqualTo(GameTableStatus.Canceled);
+        assertThat(canceled.getClosedAt()).isNotNull();
+        ApprovalRequest resolved = approvalRequestRepository.findById(request.getId()).orElseThrow();
+        assertThat(resolved.getStatus()).isEqualTo(ApprovalStatus.Rejected);
+        assertThat(resolved.getResolutionNote()).isEqualTo("Breaks the rules");
+        assertThat(resolved.getResolvedBy()).isNotNull().extracting(User::getId).isEqualTo(admin.getId());
+        assertThat(notificationRepository.findAll())
+                .extracting(n -> n.getUser().getId() + ":" + n.getNotificationType())
+                .containsExactlyInAnyOrder(
+                        primary.getId() + ":" + NotificationType.ApprovalRequestRejected,
+                        primary.getId() + ":" + NotificationType.TableCanceledByAdmin,
+                        player.getId() + ":" + NotificationType.TableCanceled);
+        assertThat(approvalRequestRepository.findQueueItems(ApprovalStatus.Pending, admin.getId(), PageRequest.of(0, 10)))
+                .isEmpty();
+        assertThatThrownBy(() -> approvalService.approve(request.getId(), "Too late", asAdmin(admin)))
+                .isInstanceOf(ConflictException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ConflictException.REQUEST_ALREADY_RESOLVED);
+    }
+
+    /** The sweep treats the two new types like any request about a table: live is fine, gone is reported. */
+    @Test
+    void theOrphanSweepCoversTheFinishAndCancelRequests() {
+        User primary = person("the-primary");
+        GameTable finishing = tableWithPrimary(primary, GameTableStatus.InProgress);
+        GameTable cancelling = tableWithPrimary(primary, GameTableStatus.Opened);
+        approvalService.submitTableFinish(finishing.getId(), "Done", asMaster(primary));
+        approvalService.submitTableCancel(cancelling.getId(), "Out", asMaster(primary));
+
+        assertThat(orphanCheckService.reportOrphans()).isZero();
+
+        jdbcTemplate.update("update game_tables set status = 'Deleted' where id in (?, ?)", finishing.getId(), cancelling.getId());
+        assertThat(orphanCheckService.reportOrphans()).isEqualTo(2);
     }
 
     /** One accepted value of a seeded catalog, whatever the seed's ids are. */
@@ -649,6 +838,31 @@ class ApprovalServiceIT {
 
     private CurrentUser asMaster(User user) {
         return new CurrentUser(user.getId(), Set.of(PlatformRole.MASTER.roleName()));
+    }
+
+    private GameTable tableWithPrimary(User primary, GameTableStatus status) {
+        GameTable table = new GameTable("Closure " + UUID.randomUUID(), primary);
+        table.setStatus(status);
+        GameTable saved = gameTableRepository.save(table);
+        masterRepository.save(new Master(saved, primary, MasterType.Primary));
+        return saved;
+    }
+
+    private void join(GameTable table, User player) {
+        TableRegistration registration = new TableRegistration(table, player, null);
+        registration.setStatus(TableRegistrationStatus.Player);
+        registrationRepository.save(registration);
+    }
+
+    private GameTableStatus statusOf(GameTable table) {
+        return gameTableRepository.findById(table.getId()).orElseThrow().getStatus();
+    }
+
+    private ApprovalRequest singleRequest(ApprovalRequestType type) {
+        return approvalRequestRepository.findAll().stream()
+                .filter(request -> request.getRequestType() == type)
+                .collect(java.util.stream.Collectors.toList())
+                .getFirst();
     }
 
     private GameTable openTable(User primary) {

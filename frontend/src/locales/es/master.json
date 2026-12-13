@@ -81,10 +81,6 @@
     "startConfirmTitle": "Iniciar esta mesa",
     "startConfirmDescription": "La mesa pasa a estar en curso.",
     "startSuccess": "Mesa iniciada",
-    "finish": "Finalizar mesa",
-    "finishConfirmTitle": "Finalizar esta mesa",
-    "finishConfirmDescription": "La mesa queda cerrada como finalizada.",
-    "finishSuccess": "Mesa finalizada",
     "cancel": "Cancelar mesa",
     "cancelDialogTitle": "Cancelar esta mesa",
     "cancelDialogDescription": "Cuenta por qué se cancela - queda registrado en el historial.",
@@ -103,6 +99,20 @@
     "requestPauseHint": "Pedir no es pausar: hasta que un admin responda, la mesa sigue en curso y el calendario sigue prometiendo sus fechas.",
     "requestPauseHelpLink": "Cómo funciona la pausa",
     "requestPauseSuccess": "Pedido de pausa enviado",
+    "requestFinish": "Pedir finalizar mesa",
+    "requestFinishDialogTitle": "Pedir que se finalice la mesa",
+    "requestFinishDialogDescription": "Cuenta por qué la mesa terminó. Lo lee el admin que responde, y queda en el historial de la mesa.",
+    "requestFinishHint": "Pedir no es finalizar: hasta que un admin responda, la mesa sigue en curso y el calendario sigue prometiendo sus fechas.",
+    "requestFinishSuccess": "Pedido de finalización enviado",
+    "requestFinishConfirmTitle": "¿Pedir la finalización de la mesa?",
+    "requestFinishConfirmDescription": "Lo decide un admin, que lee tu motivo. Hasta que responda, la mesa sigue como está.",
+    "requestCancel": "Pedir cancelar mesa",
+    "requestCancelDialogTitle": "Pedir que se cancele la mesa",
+    "requestCancelDialogDescription": "Cuenta por qué hay que cancelarla. Lo lee el admin que responde, y queda en el historial de la mesa.",
+    "requestCancelHint": "Pedir no es cancelar: hasta que un admin responda, la mesa sigue como está y sus jugadores siguen en ella.",
+    "requestCancelSuccess": "Pedido de cancelación enviado",
+    "requestCancelConfirmTitle": "¿Pedir la cancelación de la mesa?",
+    "requestCancelConfirmDescription": "Lo decide un admin, que lee tu motivo. Hasta que responda, la mesa sigue como está.",
     "seekingOn": "Buscar jugadores",
     "seekingOff": "Dejar de buscar",
     "seekingFull": "La mesa está completa, así que no se puede buscar jugadores: no queda ningún lugar libre.",
@@ -294,11 +304,11 @@
     },
     "Opened": {
       "title": "Abierta a postulaciones",
-      "description": "Está recibiendo postulaciones. Cuando arranque la primera sesión, inicíala."
+      "description": "Está recibiendo postulaciones. Cuando arranque la primera sesión, inicíala. Si hay que cerrarla, pide cancelarla: lo decide un admin."
     },
     "InProgress": {
       "title": "Se está jugando",
-      "description": "Cuando termine, finalízala. Si hay que frenar, pide una pausa: la decide un admin."
+      "description": "Cuando termine, pide finalizarla. Si hay que frenar, pide una pausa. Las dos las decide un admin."
     },
     "PauseRequested": {
       "title": "Pediste pausarla",
@@ -306,7 +316,15 @@
     },
     "Pause": {
       "title": "Pausada por un admin",
-      "description": "La mesa está pausada por un admin. Solo un admin puede reanudarla."
+      "description": "La mesa está pausada por un admin. Solo un admin puede reanudarla. Si no va a volver, pide cancelarla."
+    },
+    "FinishRequested": {
+      "title": "Pediste finalizarla",
+      "description": "Ya pediste que se finalice la mesa y todavía no te respondieron. Mientras tanto la mesa sigue en curso: las sesiones siguen en pie y conviene jugarlas."
+    },
+    "CancelRequested": {
+      "title": "Pediste cancelarla",
+      "description": "Ya pediste que se cancele la mesa y todavía no te respondieron. Mientras tanto la mesa sigue como estaba: sus jugadores siguen en ella y sus fechas siguen en pie."
     },
     "Finished": {
       "title": "Se jugó hasta el final",

@@ -2,6 +2,7 @@ package com.centraldungeon.features.users;
 
 import com.centraldungeon.common.model.PageResponse;
 import com.centraldungeon.common.security.CurrentUser;
+import com.centraldungeon.features.users.dto.CompleteOnboardingRequest;
 import com.centraldungeon.features.users.dto.UpdateUserRequest;
 import com.centraldungeon.features.users.dto.UserDetailResponse;
 import com.centraldungeon.features.users.dto.UserSummaryResponse;
@@ -77,28 +78,30 @@ public class UserController {
     }
 
     /**
-     * Completes onboarding, the blocking first-time step: name and country.
+     * Completes onboarding, the blocking first-time step: name, country and time zone.
      *
-     * @param request     the name and country they chose
+     * @param request     the name, country and time zone they chose
      * @param currentUser the actor, from the token. This endpoint can only edit the caller's own
      *                    profile - there is no id to point somewhere else
      * @return 200 with their profile, now past onboarding. 409 {@code ONBOARDING_ALREADY_COMPLETED}
-     *         if they were already past it: this door does not work as an edit
+     *         if they were already past it: this door does not work as an edit. 400
+     *         {@code INVALID_TIME_ZONE} if the time zone is not an IANA zone id
      */
     @PostMapping("/me/onboarding")
     @PreAuthorize("isAuthenticated()")
     public UserDetailResponse completeOnboarding(
-            @Valid @RequestBody UpdateUserRequest request, @AuthenticationPrincipal CurrentUser currentUser) {
+            @Valid @RequestBody CompleteOnboardingRequest request, @AuthenticationPrincipal CurrentUser currentUser) {
         return userService.completeOnboarding(currentUser.userId(), request);
     }
 
     /**
-     * Edits the caller's name and country once onboarding is done.
+     * Edits the caller's name, country and, optionally, time zone once onboarding is done.
      *
-     * @param request     the new name and country
+     * @param request     the new name and country, and the new time zone if it changes
      * @param currentUser the actor, from the token
      * @return 200 with their profile. 409 {@code ONBOARDING_PENDING} if they have not completed
-     *         onboarding yet: that step has its own endpoint
+     *         onboarding yet: that step has its own endpoint. 400 {@code INVALID_TIME_ZONE} if the
+     *         time zone is not an IANA zone id
      */
     @PatchMapping("/me")
     @PreAuthorize("isAuthenticated()")

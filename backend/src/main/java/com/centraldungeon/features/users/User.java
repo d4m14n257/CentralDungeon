@@ -47,6 +47,10 @@ public class User extends BaseEntity {
     @Column(length = 2)
     private @Nullable String country;
 
+    /** IANA zone id their times are shown in. Null for people who onboarded before it was asked. */
+    @Column(name = "time_zone", length = 64)
+    private @Nullable String timeZone;
+
     /** Whether the account may be used. Re-read from here on every request, never from a token. */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
@@ -138,6 +142,24 @@ public class User extends BaseEntity {
      */
     public void setCountry(@Nullable String country) {
         this.country = country;
+    }
+
+    /**
+     * Returns the time zone their times are shown in.
+     *
+     * @return an IANA zone id, or null if they have not chosen one yet
+     */
+    public @Nullable String getTimeZone() {
+        return timeZone;
+    }
+
+    /**
+     * Sets the time zone their times are shown in.
+     *
+     * @param timeZone an IANA zone id, already validated by the caller
+     */
+    public void setTimeZone(@Nullable String timeZone) {
+        this.timeZone = timeZone;
     }
 
     /**

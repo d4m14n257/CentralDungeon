@@ -18,7 +18,8 @@ import type { MasterSummary } from '@/features/tables'
 import { BlockPlayerDialog, RegistrationStatusBadge, useTablePlayers, type TablePlayer, type VetoAction } from '@/features/registrations'
 import { UserPicker } from '@/features/users'
 import type { UserSummary } from '@/features/users'
-import { browserTimeZone, formatDate } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDate } from '@/lib/date'
 import { cn } from '@/lib/utils'
 
 interface OutletContext {
@@ -169,6 +170,7 @@ function PlayerRow({
   onOpenPerson: ((userId: string) => void) | undefined
 }) {
   const { t, i18n } = useTranslation('master')
+  const timeZone = useTimeZone()
   const isBlocked = player.status === 'Blocked'
 
   return (
@@ -215,7 +217,7 @@ function PlayerRow({
         <p className="text-fg-muted text-xs">
           {t('veto.blockedBy', {
             name: player.blockedByName,
-            date: player.blockedAt === null ? '' : formatDate(player.blockedAt, i18n.language, browserTimeZone()),
+            date: player.blockedAt === null ? '' : formatDate(player.blockedAt, i18n.language, timeZone),
           })}
         </p>
       )}

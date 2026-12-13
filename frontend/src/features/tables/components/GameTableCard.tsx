@@ -4,7 +4,8 @@ import { Link } from 'react-router'
 
 import { Card } from '@/components/ui/card'
 import { tableDetailPath } from '@/config/paths'
-import { browserTimeZone, formatSlot, utcSlotToLocal } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatSlot, timeZoneName, utcSlotToLocal } from '@/lib/date'
 
 import type { GameTableSummary } from '../types'
 import { tableTypeLabel } from '../lib/tableTypeLabel'
@@ -27,6 +28,7 @@ import { TableStatusBadge } from './TableStatusBadge'
  */
 export function GameTableCard({ table, linkTo }: { table: GameTableSummary; linkTo?: string }) {
   const { t, i18n } = useTranslation('tables')
+  const timeZone = useTimeZone()
   const typeLabel = tableTypeLabel(t, table.tableTypeCode, table.tableTypeName)
 
   return (
@@ -52,7 +54,8 @@ export function GameTableCard({ table, linkTo }: { table: GameTableSummary; link
           <p className="text-fg-muted flex items-start gap-1.5 text-sm">
             <Calendar className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>
-              {table.schedule.map((slot) => formatSlot(utcSlotToLocal(slot, browserTimeZone()), i18n.language, slot.duration)).join(' · ')}
+              {table.schedule.map((slot) => formatSlot(utcSlotToLocal(slot, timeZone), i18n.language, slot.duration)).join(' · ')}{' '}
+              {timeZoneName(timeZone, i18n.language)}
             </span>
           </p>
         )}

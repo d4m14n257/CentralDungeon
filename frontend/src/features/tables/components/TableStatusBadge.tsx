@@ -18,6 +18,8 @@ const STATE_TONES: Record<GameTableStatus, StatusTone> = {
   InProgress: 'active',
   PauseRequested: 'pending',
   Pause: 'paused',
+  FinishRequested: 'pending',
+  CancelRequested: 'pending',
   Finished: 'done',
   Canceled: 'canceled',
 }

@@ -19,6 +19,7 @@ import com.centraldungeon.features.registrations.dto.BanRequestResponse;
 import com.centraldungeon.features.tables.GameTableService;
 import com.centraldungeon.features.tables.MasterService;
 import com.centraldungeon.features.tables.TableVisibilityService;
+import com.centraldungeon.features.tables.dto.ChangeTableStatusRequest;
 import com.centraldungeon.features.tables.dto.GameTableDetailResponse;
 import com.centraldungeon.features.users.PlatformRole;
 import com.centraldungeon.features.users.User;
@@ -27,9 +28,11 @@ import com.centraldungeon.features.users.UserRoleRepository;
 import com.centraldungeon.features.users.UserRoleService;
 import com.centraldungeon.features.users.UserService;
 import com.centraldungeon.features.users.UserStatus;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -76,6 +79,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ApprovalService {
 
+    /** The requests that move a table into a waiting status, and so stay open when an admin cancels it directly. */
+    private static final Set<ApprovalRequestType> TABLE_STATUS_REQUESTS = EnumSet.of(
+            ApprovalRequestType.TablePause, ApprovalRequestType.TableFinish, ApprovalRequestType.TableCancel);
+
     /** The {@code approval_requests} table, queried by specification for the admin search box. */
     private final ApprovalRequestRepository approvalRequestRepository;
 
@@ -103,8 +110,8 @@ public class ApprovalService {
     private final NotificationService notificationService;
 
     /**
-     * Where the two pause transitions live. Approving a {@code TablePause} moves the table and
-     * <b>rejecting one moves it back</b>; neither is written here, for the same reason
+     * Where the table transitions of a request live. Approving a {@code TablePause}, {@code TableFinish} or
+     * {@code TableCancel} moves the table and <b>rejecting one moves it back</b>; neither is written here, for the same reason
      * {@code MasterGrant} does not write a role: the lifecycle has one owner and a copy of it here
      * would be a copy without the locking and the trail.
      */
@@ -133,7 +140,7 @@ public class ApprovalService {
      * @param userRoleRepository        reads live grants
      * @param userRoleService           the one place a role is written
      * @param notificationService       tells the requester the outcome
-     * @param gameTableService          the table's lifecycle - the effect of a {@code TablePause}
+     * @param gameTableService          the table's lifecycle - the effect of a pause, finish or cancel request
      * @param registrationService       the veto - the effect of a {@code PlayerBan}
      * @param masterService             answers membership of a table, for who may ask for a veto
      * @param approvalMapper            entity to DTO
@@ -215,9 +222,9 @@ public class ApprovalService {
         }
 
         // This endpoint only ever opens a request about the person asking, which is why it takes no
-        // entity id and could not be trusted with one. The two types
+        // entity id and could not be trusted with one. The types
         // whose entity is something else have doors of their own, on the aggregate they are about:
-        // submitTablePause and submitPlayerBan.
+        // submitTablePause, submitTableFinish, submitTableCancel and submitPlayerBan.
         //
         // 400 and not 403, by the rule the project keeps repeating: 403 is who you are, 400 is what
         // you sent. Anybody at all may open a request here - what cannot be opened here is a request
@@ -273,6 +280,53 @@ public class ApprovalService {
         User requester = requireAllowedRequester(actor);
         GameTableDetailResponse table = gameTableService.markPauseRequested(gameTableId, actor.userId());
         openRequest(ApprovalRequestType.TablePause, gameTableId, requester, justification, null);
+        return table;
+    }
+
+    /**
+     * The Primary master asking for their table to be finished.
+     *
+     * <p>The same two things in one transaction as {@link #submitTablePause}: the table moves to
+     * {@code FinishRequested} and the {@code TableFinish} request is written, so neither can exist
+     * without the other.
+     *
+     * @param gameTableId   the table to finish
+     * @param justification why, never blank - it is what the admin reads in the tray
+     * @param actor         the actor, from the token; has to be the table's Primary
+     * @return the table, now FinishRequested
+     * @throws NotFoundException 404 when the table does not exist or the actor cannot see it
+     * @throws ForbiddenActionException 403 when the actor sees the table but is not its Primary, or
+     *         their account is not Allowed
+     * @throws ConflictException 409 when the table is not InProgress
+     */
+    @Transactional
+    public GameTableDetailResponse submitTableFinish(String gameTableId, String justification, CurrentUser actor) {
+        User requester = requireAllowedRequester(actor);
+        GameTableDetailResponse table = gameTableService.markFinishRequested(gameTableId, actor.userId());
+        openRequest(ApprovalRequestType.TableFinish, gameTableId, requester, justification, null);
+        return table;
+    }
+
+    /**
+     * The Primary master asking for their public table to be cancelled.
+     *
+     * <p>The table moves to {@code CancelRequested} and the {@code TableCancel} request is written in
+     * one transaction, like {@link #submitTablePause}.
+     *
+     * @param gameTableId   the table to cancel
+     * @param justification why, never blank - it is what the admin reads in the tray
+     * @param actor         the actor, from the token; has to be the table's Primary
+     * @return the table, now CancelRequested
+     * @throws NotFoundException 404 when the table does not exist or the actor cannot see it
+     * @throws ForbiddenActionException 403 when the actor sees the table but is not its Primary, or
+     *         their account is not Allowed
+     * @throws ConflictException 409 when the table is not Opened, InProgress or Pause
+     */
+    @Transactional
+    public GameTableDetailResponse submitTableCancel(String gameTableId, String justification, CurrentUser actor) {
+        User requester = requireAllowedRequester(actor);
+        GameTableDetailResponse table = gameTableService.markCancelRequested(gameTableId, actor.userId());
+        openRequest(ApprovalRequestType.TableCancel, gameTableId, requester, justification, null);
         return table;
     }
 
@@ -575,6 +629,10 @@ public class ApprovalService {
             // Through RegistrationService and never a second write of `Blocked`: the same reasoning
             // MasterGrant records above, and the reason the veto lands in `registration_status_changes`
             // with the deciding admin's name on it.
+            case TableFinish -> gameTableService.applyApprovedFinish(
+                    request.getEntityId(), actor.userId(), request.getRequestedBy().getId(), resolutionNote);
+            case TableCancel -> gameTableService.applyApprovedCancel(
+                    request.getEntityId(), actor.userId(), request.getRequestedBy().getId(), resolutionNote);
             case PlayerBan -> registrationService.applyApprovedBlock(
                     request.getEntityId(), actor.userId(), resolutionNote);
             case TableOpen -> createdTableId = createRequestedDraft(request);
@@ -608,6 +666,51 @@ public class ApprovalService {
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ApprovalRequestDetailResponse reject(String requestId, String resolutionNote, CurrentUser actor) {
+        return rejectRequest(requestId, resolutionNote, actor, true);
+    }
+
+    /**
+     * An admin cancelling a table directly, closing whatever request the table was waiting on.
+     *
+     * <p>A table in {@code PauseRequested}, {@code FinishRequested} or {@code CancelRequested} has an open
+     * request in the tray. Cancelling it over the top would leave that request pending for ever, and
+     * approving it later would answer 409. So the request is rejected first, in this transaction, with
+     * the cancellation's justification as the resolution note and the admin as the resolver, and its
+     * requester hears {@code ApprovalRequestRejected} like after any rejection - but the table is not
+     * sent back to where it came from, because the cancellation is where it ends.
+     *
+     * <p>The request goes first and the table second, the order {@link #reject} and {@link #approve} take
+     * them in, so none of them can wait on another in a cycle. Anybody who is not an admin goes straight
+     * to the table: they can neither cancel from those statuses nor learn anything about a request.
+     *
+     * @param gameTableId the table
+     * @param actor       the actor, from the token
+     * @param request     the justification, kept in the status history and as the resolution note
+     * @return the table, now Canceled
+     * @throws NotFoundException if the table does not exist, or the actor cannot see it
+     * @throws ForbiddenActionException if the actor sees the table but is neither its Primary nor an admin
+     * @throws ConflictException if the table cannot be cancelled from its current status, or
+     *         {@code ITEM_ALREADY_CLAIMED} when another admin reserved the table's request
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public GameTableDetailResponse cancelTable(String gameTableId, CurrentUser actor, ChangeTableStatusRequest request) {
+        if (actor.hasRole(PlatformRole.ADMIN.roleName()) || actor.hasRole(PlatformRole.OWNER.roleName())) {
+            for (String pendingId : approvalRequestRepository.findIdsByEntityAndTypes(
+                    gameTableId, TABLE_STATUS_REQUESTS, ApprovalStatus.Pending)) {
+                rejectRequest(pendingId, request.justification(), actor, false);
+            }
+        }
+        return gameTableService.cancel(gameTableId, actor.userId(), request);
+    }
+
+    /**
+     * Rejecting, once, for both ways in: an admin answering from the tray and an admin cancelling the table.
+     *
+     * @param returnTable whether a rejected table request sends the table back to where it came from;
+     *                    false when the table is going to be cancelled instead
+     */
+    private ApprovalRequestDetailResponse rejectRequest(
+            String requestId, String resolutionNote, CurrentUser actor, boolean returnTable) {
         lockTableFirstIfVeto(requestId);
         ApprovalRequest request = resolve(requestId, ApprovalStatus.Rejected, resolutionNote, actor);
 
@@ -616,12 +719,18 @@ public class ApprovalService {
         // TablePause broke that. Asking for a pause already moved the table, so saying no has to
         // move it back - otherwise the refusal strands it in PauseRequested with no door out, and
         // the master's only recourse is to ask again in order to be refused again.
-        switch (request.getRequestType()) {
-            case TablePause -> gameTableService.revertRequestedPause(
-                    request.getEntityId(), actor.userId(), resolutionNote);
-            // A refused veto leaves the application exactly where it was, which is the whole of it:
-            // nothing moved when the master asked, so nothing moves back.
-            case PlayerBan, MasterGrant, TableOpen, General -> { }
+        if (returnTable) {
+            switch (request.getRequestType()) {
+                case TablePause -> gameTableService.revertRequestedPause(
+                        request.getEntityId(), actor.userId(), resolutionNote);
+                case TableFinish -> gameTableService.revertRequestedFinish(
+                        request.getEntityId(), actor.userId(), resolutionNote);
+                case TableCancel -> gameTableService.revertRequestedCancel(
+                        request.getEntityId(), actor.userId(), resolutionNote);
+                // A refused veto leaves the application exactly where it was, which is the whole of it:
+                // nothing moved when the master asked, so nothing moves back.
+                case PlayerBan, MasterGrant, TableOpen, General -> { }
+            }
         }
 
         notifyRequester(request, NotificationType.ApprovalRequestRejected, null);
@@ -812,7 +921,7 @@ public class ApprovalService {
      * "this table is already waiting on a pause" and "somebody already asked about this person".
      *
      * @param entityId          what the request is about. For the first three types it is the
-     *                          requester; for {@code TablePause} and {@code PlayerBan} it is the table or
+     *                          requester; for the table requests and {@code PlayerBan} it is the table or
      *                          the application
      * @param proposedTableName the name of the table a {@code TableOpen} asks to open; null otherwise
      */

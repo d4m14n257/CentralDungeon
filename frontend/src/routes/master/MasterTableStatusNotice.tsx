@@ -12,7 +12,8 @@ import {
   pauseRequestErrorKey,
   useCancelTable,
   useDeleteTable,
-  useFinishTable,
+  useRequestTableCancel,
+  useRequestTableFinish,
   useRequestTablePause,
   useResubmitTable,
   useSetSeekingPlayers,
@@ -24,15 +25,16 @@ import { useConfirm } from '@/hooks/useConfirm'
 import { useDisclosure } from '@/hooks/useDisclosure'
 
 /**
- * Mirror of `GameTableService.CANCELABLE_STATUSES`.
- *
- * **`PauseRequested` is on it**, and it had to be: giving the status a producer meant a
- * table could now sit in it, and without this entry a master who asked for a pause and then decided
- * to close the table instead would find the button gone — with no way back except waiting for an
- * admin to answer a request that no longer matters. A table waiting on an answer is still a table
- * its master may end.
+ * The statuses the Primary cancels outright: the table has not been public, so nobody else is
+ * affected. Mirror of the backend's direct-cancel rule.
  */
-const CANCELABLE_STATUSES: GameTableStatus[] = ['Preparation', 'ChangesRequested', 'Opened', 'InProgress', 'PauseRequested', 'Pause']
+const DIRECT_CANCEL_STATUSES: GameTableStatus[] = ['Preparation', 'ChangesRequested']
+/**
+ * The statuses in which cancelling is **asked** and an admin decides: people have already seen or
+ * joined the table. `PauseRequested` is absent on purpose, a pause is already waiting on an answer
+ * and the table may not be cancelled until it is given.
+ */
+const REQUEST_CANCEL_STATUSES: GameTableStatus[] = ['Opened', 'InProgress', 'Pause']
 /** Only what was never public is deleted; everything else is cancelled and stays in the history. */
 const DELETABLE_STATUSES: GameTableStatus[] = ['Draft', 'Preparation', 'ChangesRequested']
 
@@ -54,11 +56,15 @@ export interface MasterTableStatusNoticeProps {
 
 /**
  * Where the table stands, said above its tabs, with every decision its masters can take about it right
- * there: send it to review, resend it, start it, finish it, ask for a pause, cancel it or
- * delete it. The master's twin of `AdminTableStatusNotice`.
+ * there: send it to review, resend it, start it, ask to finish it or to pause it, cancel it (asking
+ * when it is already public) or delete it. The master's twin of `AdminTableStatusNotice`.
  *
  * **It replaced the "Status" tab**, which mixed deciding with reading and put the decisions at the end of
  * the last tab. The history stayed behind as a tab of its own (`MasterTableHistoryTab`).
+ *
+ * **Finishing and cancelling a public table are asked, never done**: the Primary asks with a reason and
+ * an admin decides, so the table sits in `FinishRequested` or `CancelRequested` meanwhile and the
+ * notice offers nothing but the wait. Only a table that is still private is cancelled outright.
  *
  * **Asking for a pause is any master's; the rest is the Primary's.** The backend takes a pause request
  * from a co-master, because the one running the sessions is exactly who knows the table has to stop —
@@ -89,16 +95,19 @@ export function MasterTableStatusNotice({
   const submitForReview = useSubmitTableForReview(tableId)
   const resubmit = useResubmitTable(tableId)
   const start = useStartTable(tableId)
-  const finish = useFinishTable(tableId)
+  const requestFinish = useRequestTableFinish(tableId)
+  const requestCancel = useRequestTableCancel(tableId)
   const cancel = useCancelTable(tableId)
   const remove = useDeleteTable(tableId)
   const requestPause = useRequestTablePause(tableId)
   const setSeeking = useSetSeekingPlayers(tableId)
   const cancelDialog = useDisclosure()
   const pauseDialog = useDisclosure()
+  const finishDialog = useDisclosure()
+  const cancelRequestDialog = useDisclosure()
 
   /** Every one-way step is confirmed first, saying what follows. */
-  async function confirmThen(key: 'submit' | 'resubmit' | 'start' | 'finish', mutate: (onSuccess: () => void) => void) {
+  async function confirmThen(key: 'submit' | 'resubmit' | 'start', mutate: (onSuccess: () => void) => void) {
     const confirmed = await confirm({ title: t(`status.${key}ConfirmTitle`), description: t(`status.${key}ConfirmDescription`) })
     if (!confirmed) return
     mutate(() => toast.success(t(`status.${key}Success`)))
@@ -162,13 +171,8 @@ export function MasterTableStatusNotice({
   }
   if (isPrimary && status === 'InProgress') {
     safe.push(
-      <Button
-        key="finish"
-        size="sm"
-        disabled={finish.isPending}
-        onClick={() => void confirmThen('finish', (onSuccess) => finish.mutate(undefined, { onSuccess }))}
-      >
-        {t('status.finish')}
+      <Button key="finish" size="sm" disabled={requestFinish.isPending} onClick={() => finishDialog.open()}>
+        {t('status.requestFinish')}
       </Button>,
     )
   }
@@ -211,10 +215,23 @@ export function MasterTableStatusNotice({
     )
 
   const destructive: ReactNode[] = []
-  if (isPrimary && CANCELABLE_STATUSES.includes(status)) {
+  if (isPrimary && DIRECT_CANCEL_STATUSES.includes(status)) {
     destructive.push(
       <Button key="cancel" size="sm" variant="destructive" onClick={() => cancelDialog.open()}>
         {t('status.cancel')}
+      </Button>,
+    )
+  }
+  if (isPrimary && REQUEST_CANCEL_STATUSES.includes(status)) {
+    destructive.push(
+      <Button
+        key="requestCancel"
+        size="sm"
+        variant="destructive"
+        disabled={requestCancel.isPending}
+        onClick={() => cancelRequestDialog.open()}
+      >
+        {t('status.requestCancel')}
       </Button>,
     )
   }
@@ -226,8 +243,6 @@ export function MasterTableStatusNotice({
     )
   }
 
-  // Reachable only from a stale tab: the button is gone once the table is in `PauseRequested`.
-  const pauseError = pauseRequestErrorKey(requestPause.error)
   const hasSafe = safe.length > 0
   const hasDestructive = destructive.length > 0
 
@@ -263,32 +278,82 @@ export function MasterTableStatusNotice({
           )
         }}
       />
-      <JustifiedTableActionDialog
+      <RequestDialog
+        kind="Pause"
+        request={requestPause}
         open={pauseDialog.isOpen}
-        onOpenChange={pauseDialog.close}
-        title={t('status.requestPauseDialogTitle')}
-        description={t('status.requestPauseDialogDescription')}
-        submitLabel={t('status.requestPause')}
-        review={{ title: t('status.requestPauseConfirmTitle'), description: t('status.requestPauseConfirmDescription') }}
-        isPending={requestPause.isPending}
-        errorMessage={pauseError === null ? null : t(pauseError)}
-        help={
-          <p className="text-fg-subtle text-xs">
-            {t('status.requestPauseHint')} <HelpLink section="masters.pause">{t('status.requestPauseHelpLink')}</HelpLink>
-          </p>
-        }
-        onConfirm={(justification) => {
-          requestPause.mutate(
-            { justification },
-            {
-              onSuccess: () => {
-                toast.success(t('status.requestPauseSuccess'))
-                pauseDialog.close()
-              },
-            },
-          )
-        }}
+        onClose={pauseDialog.close}
+        helpLink={<HelpLink section="masters.pause">{t('status.requestPauseHelpLink')}</HelpLink>}
+      />
+      <RequestDialog kind="Finish" request={requestFinish} open={finishDialog.isOpen} onClose={finishDialog.close} />
+      <RequestDialog
+        kind="Cancel"
+        request={requestCancel}
+        open={cancelRequestDialog.isOpen}
+        onClose={cancelRequestDialog.close}
+        destructive
       />
     </>
+  )
+}
+
+/** What {@link RequestDialog} takes. */
+interface RequestDialogProps {
+  /** Which request this is: its texts are `status.request<kind>…`. */
+  kind: 'Pause' | 'Finish' | 'Cancel'
+  /** The mutation that sends it. */
+  request: Pick<ReturnType<typeof useRequestTablePause>, 'mutate' | 'isPending' | 'error'>
+  open: boolean
+  onClose: () => void
+  /** A link to the explanation of how the request works, when there is one. */
+  helpLink?: ReactNode
+  /** Whether the request ends the table, which colors the button. */
+  destructive?: boolean
+}
+
+/**
+ * The master asking for an admin's decision on their table, with the reason that decision is made
+ * on. One dialog for the three requests because they differ only in their texts and their mutation.
+ *
+ * **Asking is not doing**: the review step says the table carries on as it is until an admin answers.
+ *
+ * @param props.kind the request
+ * @param props.request the mutation that sends it
+ * @param props.open whether the dialog is showing
+ * @param props.onClose called to dismiss it, and after a success
+ * @param props.helpLink a link to the explanation, when there is one
+ * @param props.destructive whether the request ends the table
+ */
+function RequestDialog({ kind, request, open, onClose, helpLink, destructive }: RequestDialogProps) {
+  const { t } = useTranslation('master')
+  const errorKey = pauseRequestErrorKey(request.error)
+  return (
+    <JustifiedTableActionDialog
+      open={open}
+      onOpenChange={onClose}
+      title={t(`status.request${kind}DialogTitle`)}
+      description={t(`status.request${kind}DialogDescription`)}
+      submitLabel={t(`status.request${kind}`)}
+      review={{ title: t(`status.request${kind}ConfirmTitle`), description: t(`status.request${kind}ConfirmDescription`) }}
+      destructive={destructive === true}
+      isPending={request.isPending}
+      errorMessage={errorKey === null ? null : t(errorKey)}
+      help={
+        <p className="text-fg-subtle text-xs">
+          {t(`status.request${kind}Hint`)} {helpLink}
+        </p>
+      }
+      onConfirm={(justification) => {
+        request.mutate(
+          { justification },
+          {
+            onSuccess: () => {
+              toast.success(t(`status.request${kind}Success`))
+              onClose()
+            },
+          },
+        )
+      }}
+    />
   )
 }

@@ -41,7 +41,10 @@
     "nameLabel": "Nombre a mostrar",
     "namePlaceholder": "Como te conocen en la mesa",
     "countryLabel": "País",
-    "countryPlaceholder": "Selecciona tu país"
+    "countryPlaceholder": "Selecciona tu país",
+    "timeZoneLabel": "Zona horaria",
+    "timeZonePlaceholder": "Selecciona tu zona horaria",
+    "timeZoneHint": "Todas las horas se te muestran en esta zona y los horarios que armes se leen en ella."
   },
   "finishedTables": {
     "title": "Mesas terminadas",

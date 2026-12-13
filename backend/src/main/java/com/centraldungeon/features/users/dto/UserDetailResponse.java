@@ -13,6 +13,8 @@ import org.jspecify.annotations.Nullable;
  * @param id                the person's identifier
  * @param name              their display name, or null while onboarding is incomplete
  * @param country           where they play from, ISO 3166-1 alpha-2, or null while incomplete
+ * @param timeZone          the IANA zone id they chose to see times in, or null if they have not
+ *                          chosen one yet. Private: no response about somebody else carries it
  * @param needsOnboarding   whether the app has to send them to the onboarding screen before
  *                          anything else. Derived from name and country, so the frontend
  *                          never has to re-derive the rule
@@ -27,6 +29,7 @@ public record UserDetailResponse(
         String id,
         @Nullable String name,
         @Nullable String country,
+        @Nullable String timeZone,
         boolean needsOnboarding,
         Set<String> roles,
         boolean hasManagedTables) {

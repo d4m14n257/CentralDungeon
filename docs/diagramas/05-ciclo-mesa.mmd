@@ -4,7 +4,8 @@ title: 5. Ciclo de vida de la mesa (game_tables.status)
 stateDiagram-v2
     direction TB
 
-    [*] --> Preparation : el master crea la mesa
+    [*] --> Draft : el master crea la mesa<br/>(nadie la ve; se borra, no se cancela)
+    Draft --> Preparation : el master la envia a revision
     [*] --> Unassigned : el admin crea la mesa<br/>sin ser su master (ADR-06 §7)
 
     note right of Unassigned
@@ -42,7 +43,10 @@ stateDiagram-v2
         sigue abierta indefinidamente.
     end note
 
-    InProgress --> Finished : se completaron las sesiones
+    InProgress --> FinishRequested : el Primary pide finalizar<br/>+ justificacion (ADR-07 §13)
+    FinishRequested --> Finished : el admin lo aprueba
+    FinishRequested --> InProgress : el admin lo rechaza
+    InProgress --> Finished : el admin finaliza directo
 
     note right of Finished
         Unico estado que habilita comentar.
@@ -50,12 +54,27 @@ stateDiagram-v2
         visibilidad de perfiles.
     end note
 
-    Unassigned --> Canceled
-    Preparation --> Canceled
-    ChangesRequested --> Canceled
+    Unassigned --> Canceled : el admin
+    Preparation --> Canceled : el Primary o un admin
+    ChangesRequested --> Canceled : el Primary o un admin
     Opened --> Canceled
     InProgress --> Canceled
-    Pause --> Canceled : master o admin,<br/>siempre con justificacion
+    Pause --> Canceled : desde aqui, solo el admin directo,<br/>siempre con justificacion
+
+    Opened --> CancelRequested
+    InProgress --> CancelRequested
+    Pause --> CancelRequested : el Primary pide cancelar<br/>+ justificacion (ADR-07 §13)
+    CancelRequested --> Canceled : el admin lo aprueba
+    CancelRequested --> Opened : rechazo, si salio de Opened
+    CancelRequested --> InProgress : rechazo, si salio de InProgress
+    CancelRequested --> Pause : rechazo, si salio de Pause
+
+    note right of CancelRequested
+        La mesa sigue como estaba hasta
+        que el admin responde. Al rechazar,
+        vuelve al estado del que salio
+        (el from de table_status_changes).
+    end note
 
     note left of Canceled
         NO habilita comentarios ni mueve

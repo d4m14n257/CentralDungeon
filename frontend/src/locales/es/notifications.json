@@ -31,6 +31,7 @@
     "TablePausedByAdmin": "Mesa pausada por un admin",
     "TableResumedByAdmin": "Mesa reanudada",
     "TableCanceledByAdmin": "Mesa cancelada por un admin",
+    "TableFinishedByAdmin": "Mesa terminada por un admin",
     "TableDeletedByAdmin": "Mesa dada de baja",
     "TablePaused": "Mesa pausada",
     "TableResumed": "Mesa reanudada",
@@ -101,6 +102,9 @@
     "TableCanceledByAdmin": {
       "title": "Un admin canceló tu mesa {{tableName}}",
       "message": "El motivo está en el historial de la mesa."
+    },
+    "TableFinishedByAdmin": {
+      "title": "Un admin terminó tu mesa {{tableName}}"
     },
     "TableDeletedByAdmin": {
       "title": "Un admin dio de baja tu mesa {{tableName}}"

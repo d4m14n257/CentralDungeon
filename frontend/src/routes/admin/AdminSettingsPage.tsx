@@ -11,7 +11,8 @@ import { PageHeader } from '@/components/PageHeader'
 import { HelpLink } from '@/features/help'
 import { SettingHistory, SettingValueDialog, useSystemSettings, type SettingCategory, type SystemSetting } from '@/features/settings'
 import { useDisclosure } from '@/hooks/useDisclosure'
-import { browserTimeZone, formatDateTime } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime } from '@/lib/date'
 import { ApiError } from '@/types/api'
 
 /**
@@ -49,7 +50,7 @@ const CATEGORY_ORDER: readonly SettingCategory[] = ['Business', 'Limits']
  */
 export function AdminSettingsPage() {
   const { t, i18n } = useTranslation('admin')
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
 
   const { data, isPending, isLoadingError, error, refetch } = useSystemSettings()
 

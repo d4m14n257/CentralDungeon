@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { CollapsibleSection } from '@/components/CollapsibleSection'
 import { RichTextView } from '@/components/RichTextView'
 import { Button } from '@/components/ui/button'
-import { browserTimeZone, formatDateTime } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatDateTime } from '@/lib/date'
 
 import { MySubmissions } from './MySubmissions'
 import { TaskAudienceBadge } from './TaskAudienceBadge'
@@ -35,7 +36,7 @@ export interface ApplicableTaskListProps {
  */
 export function ApplicableTaskList({ tasks, onAnswer, renderFiles }: ApplicableTaskListProps) {
   const { t, i18n } = useTranslation('tasks')
-  const timeZone = browserTimeZone()
+  const timeZone = useTimeZone()
 
   return (
     <ul className="space-y-3">

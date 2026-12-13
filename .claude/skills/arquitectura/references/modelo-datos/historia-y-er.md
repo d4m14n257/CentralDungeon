@@ -9,7 +9,7 @@ El razonamiento de cada fila está en la ADR que cita. Resumen de lo estructural
 | Área | Cambio | Ref. |
 |---|---|---|
 | Nombres | `Tables` → `game_tables`, `Users_registration` → `table_registrations`, `Users_Rejected` → `registration_rejections`, `Days` → `table_schedules`, `Logs` → `audit_logs` | — |
-| Zona horaria | **Se eliminan** `users.timezone` y `game_tables.timezone` | ADR-03 §6 |
+| Zona horaria | **Se eliminan** `users.timezone` y `game_tables.timezone` (ADR-03 §6); más tarde `users.time_zone` vuelve, como preferencia privada de quien se registra (V20). `game_tables` sigue sin zona | ADR-03 §6 |
 | Roles | Son **cuatro**: `Player`, `Master`, `Admin`, `Owner`. Acumulables, sin jerarquía | ADR-06 §1 |
 | Rol de mesa | `masters.master_type` pasa de `Owner`/`Master` a **`Primary`/`Secondary`** | ADR-06 §3 |
 | Postulaciones | **Se quita** el `UNIQUE (game_table_id, user_id)`: un usuario puede postularse N veces | ADR-09 §1 |

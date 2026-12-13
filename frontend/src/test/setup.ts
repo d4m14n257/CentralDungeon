@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest'
+import { vi } from 'vitest'
 
 import { DEFAULT_LANGUAGE } from '@/config/language'
 import { installZodErrorMap } from '@/config/zodErrors'
@@ -49,3 +50,14 @@ Element.prototype.hasPointerCapture ??= () => false
 Element.prototype.setPointerCapture ??= () => {}
 Element.prototype.releasePointerCapture ??= () => {}
 Element.prototype.scrollIntoView ??= () => {}
+
+/**
+ * Every screen reads its zone from `useTimeZone`, which asks the server for the profile. A test that
+ * is not about time zones should not have to mount a query client and answer that request, so the
+ * hook answers with the zone the suite runs in (Buenos Aires, see `vite.config.ts`) — exactly what it
+ * returns for somebody with no zone chosen. The hook's own test imports the real one.
+ */
+vi.mock('@/hooks/useTimeZone', async () => {
+  const { browserTimeZone } = await import('@/lib/date')
+  return { useTimeZone: () => browserTimeZone() }
+})

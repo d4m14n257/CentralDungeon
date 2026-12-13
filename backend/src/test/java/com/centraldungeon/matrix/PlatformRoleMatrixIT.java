@@ -158,6 +158,12 @@ class PlatformRoleMatrixIT extends AbstractRoleMatrixIT {
                 MatrixRow.variant("TablePause", "POST /api/v1/requests", w -> MatrixRequest.path()
                         .json("{\"type\": \"TablePause\", \"justification\": \"Holidays\"}"))
                         .cell(denied(400), PLAYER),
+                MatrixRow.variant("TableFinish", "POST /api/v1/requests", w -> MatrixRequest.path()
+                        .json("{\"type\": \"TableFinish\", \"justification\": \"It ran its course\"}"))
+                        .cell(denied(400), PLAYER),
+                MatrixRow.variant("TableCancel", "POST /api/v1/requests", w -> MatrixRequest.path()
+                        .json("{\"type\": \"TableCancel\", \"justification\": \"No time left\"}"))
+                        .cell(denied(400), PLAYER),
                 MatrixRow.variant("PlayerBan", "POST /api/v1/requests", w -> MatrixRequest.path()
                         .json("{\"type\": \"PlayerBan\", \"justification\": \"Trouble\"}"))
                         .cell(denied(400), PLAYER),
@@ -516,6 +522,6 @@ class PlatformRoleMatrixIT extends AbstractRoleMatrixIT {
     }
 
     private static String profileBody() {
-        return "{\"name\": \"Aria\", \"country\": \"AR\"}";
+        return "{\"name\": \"Aria\", \"country\": \"AR\", \"timeZone\": \"America/Mexico_City\"}";
     }
 }

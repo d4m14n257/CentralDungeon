@@ -17,7 +17,7 @@ Son las cinco que definieron el resto. **`/admin/files`** (ADR-14 §7) y **`/adm
 
 - «Postularme» cambia según el caso y **siempre dice por qué** (principio 2): *«Ya tienes una postulación en curso»* · *«La mesa está llena»* · *«No está abierta a postulaciones»* · *«Necesitas el rol Jugador»* (ADR-06 §3). El choque de horario se explica justo debajo (ADR-21 §5).
 - **Quien fue rechazado lo ve** (ADR-09 «Postulaciones y veto» §7 «El jugador ve a qué mesas se postuló y por qué lo rechazaron»): si su última postulación es `Rejected`, un aviso «Te rechazaron en esta mesa» con el motivo y la fecha, y debajo **«Postularme de nuevo»**, con las mismas condiciones que la primera vez. Un rechazo automático por cupo se dice desde su código (`TABLE_FULL`), nunca con el motivo vacío.
-- Las fechas se guardan en UTC y se muestran en la hora local del navegador (ADR-03 §6).
+- Las fechas se guardan en UTC y se muestran en la zona del perfil de quien mira, o la del navegador si no eligió ninguna (ADR-03 «Modelo de datos y persistencia» §6 «Todo timestamp se guarda en UTC y lo convierte el navegador»), en reloj de 12 horas y con la abreviatura de la zona, tal como la escribe `Intl`: en español, «8:00 p. m. GMT-6», sin forzar «PM» ni siglas (ADR-23 «Textos e idiomas» §5 «Toda hora se escribe en reloj de 12 horas y con la abreviatura de su zona»).
 
 ### Gestión de mesa — `/master/tables/:id`
 

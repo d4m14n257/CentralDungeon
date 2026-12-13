@@ -55,6 +55,7 @@ export const NOTIFICATION_TYPES = [
   'TablePausedByAdmin',
   'TableResumedByAdmin',
   'TableCanceledByAdmin',
+  'TableFinishedByAdmin',
   'TableDeletedByAdmin',
   // What happened to a table the reader is joined to, told to its masters and its players alike. A
   // master hears the `…ByAdmin` variant above instead when an admin who does not run the table acted.

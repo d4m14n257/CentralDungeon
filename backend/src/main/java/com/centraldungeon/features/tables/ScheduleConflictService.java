@@ -62,7 +62,9 @@ public class ScheduleConflictService {
             GameTableStatus.ChangesRequested,
             GameTableStatus.Opened,
             GameTableStatus.InProgress,
-            GameTableStatus.PauseRequested);
+            GameTableStatus.PauseRequested,
+            GameTableStatus.FinishRequested,
+            GameTableStatus.CancelRequested);
 
     /** The agendas being compared. */
     private final TableScheduleRepository scheduleRepository;

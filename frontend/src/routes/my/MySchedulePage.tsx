@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 
@@ -9,7 +8,8 @@ import { PageHeader } from '@/components/PageHeader'
 import { masterTableDetailPath, myTableDetailPath } from '@/config/paths'
 import { TableStatusBadge, WeeklyScheduleGrid, useMySchedule } from '@/features/tables'
 import type { WeeklyCommitment } from '@/features/tables'
-import { browserTimeZone, formatWeekBlock } from '@/lib/date'
+import { useTimeZone } from '@/hooks/useTimeZone'
+import { formatWeekBlock } from '@/lib/date'
 
 /**
  * Where a commitment leads, which is not the same screen for the two roles: a master goes to the
@@ -41,7 +41,7 @@ function destinationOf(commitment: WeeklyCommitment): string {
  */
 export function MySchedulePage() {
   const { t, i18n } = useTranslation('tables')
-  const timeZone = useMemo(() => browserTimeZone(), [])
+  const timeZone = useTimeZone()
   // isLoadingError, not isError: a background refetch that fails must not blank a week that already
   // loaded.
   const { data, isPending, isLoadingError, error, refetch } = useMySchedule()
